@@ -34,7 +34,6 @@
 ```bash
 python scripts/audit_sft_v3.py
 python scripts/sync_colab_data.py --project-root . --verify-local
-python -m unittest discover -s tests -v
 ```
 
 Для пересборки данных:

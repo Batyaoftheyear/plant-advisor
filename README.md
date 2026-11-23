@@ -44,7 +44,7 @@ QLoRA: NF4, `r=16`, `alpha=32`, dropout `0.10`, 2 эпохи, LR `3e-5`, эфф�
 - `notebooks/` — три этапа: baseline, данные, обучение и оценка.
 - `data/v3/` — обучающие JSONL, метаданные, источники и манифест; контрольные вопросы — `data/eval_questions.jsonl`.
 - `results/` — ответы, оценки, аудиты, журналы и графики; материалы экспериментов сохранены в своих каталогах.
-- `scripts/`, `tests/` — сборка, синхронизация, экспорт и проверки.
+- `scripts/` — сборка, синхронизация, экспорт и проверка данных.
 - `docs/` — PDF и указатель подтверждающих материалов.
 
 Скрипты для воспроизведения:
@@ -60,7 +60,6 @@ QLoRA: NF4, `r=16`, `alpha=32`, dropout `0.10`, 2 эпохи, LR `3e-5`, эфф�
 ```bash
 python scripts/audit_sft_v3.py
 python scripts/sync_colab_data.py --project-root . --verify-local
-python -m unittest discover -s tests -v
 ```
 
 Крупные веса доступны через Releases; локальные архивы, кеши и checkpoints исключены из Git.
