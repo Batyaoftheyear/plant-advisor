@@ -11,6 +11,7 @@
 | [01_baseline_and_judge.ipynb](notebooks/01_baseline_and_judge.ipynb) | Исходная модель, 30 ответов, автоматическая проверка и модель-судья |
 | [02_dataset.ipynb](notebooks/02_dataset.ipynb) | Подготовка и проверка обучающих данных |
 | [03_training_and_evaluation.ipynb](notebooks/03_training_and_evaluation.ipynb) | Выполненное обучение, ответы, оценки, таблицы и графики |
+| [04_preference_dataset.ipynb](notebooks/04_preference_dataset.ipynb) | Генерация пар ответов SFT и ручная разметка предпочтений |
 
 ## Результаты
 
@@ -41,8 +42,9 @@ QLoRA: NF4, `r=16`, `alpha=32`, dropout `0.10`, 2 эпохи, LR `3e-5`, эфф�
 
 ## Структура и проверки
 
-- `notebooks/` — три этапа: baseline, данные, обучение и оценка.
+- `notebooks/` — baseline, данные, обучение, оценка и сбор предпочтений.
 - `data/v3/` — обучающие JSONL, метаданные, источники и манифест; контрольные вопросы — `data/eval_questions.jsonl`.
+- [data/preferences/](data/preferences/) — вопросы, параметры генерации и протокол разметки для DPO.
 - `results/` — ответы, оценки, аудиты, журналы и графики; материалы экспериментов сохранены в своих каталогах.
 - `scripts/` — сборка, синхронизация, экспорт и проверка данных.
 - `docs/` — PDF и указатель подтверждающих материалов.
@@ -56,6 +58,7 @@ QLoRA: NF4, `r=16`, `alpha=32`, dropout `0.10`, 2 эпохи, LR `3e-5`, эфф�
 | `sync_colab_data.py` | Загрузка проверенных входных файлов в Colab |
 | `update_v3_manifest.py` | Пересчёт контрольных сумм после намеренного изменения данных |
 | `export_submission_artifacts.py` | Сохранение весов, конфигураций, логов и оценок из Colab |
+| `prepare_preferences.py` | Сбор ответов SFT и преобразование ручной разметки в preference-JSONL |
 
 ```bash
 python scripts/audit_sft_v3.py

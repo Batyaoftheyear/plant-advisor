@@ -6,6 +6,7 @@
 | Исходная модель и модель-судья | [ноутбук 01](../notebooks/01_baseline_and_judge.ipynb) |
 | Подготовка данных | [ноутбук 02](../notebooks/02_dataset.ipynb), [сборщик](../scripts/build_sft_v3.py), [карточка датасета](../DATASET_CARD.md) |
 | Обучение и итоговое сравнение | [ноутбук 03](../notebooks/03_training_and_evaluation.ipynb) |
+| Сбор предпочтений | [ноутбук 04](../notebooks/04_preference_dataset.ipynb), [100 вопросов и протокол](../data/preferences/) |
 | Контрольные вопросы | [eval_questions.jsonl](../data/eval_questions.jsonl) |
 | Обучающие JSONL, метаданные и источники | [data/v3](../data/v3/) |
 | Проверки данных и форма ручного просмотра | [results/dataset/v3](../results/dataset/v3/) |

@@ -1,0 +1,494 @@
+"""Collect SFT candidate pairs and convert manual rankings to a DPO dataset."""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import json
+import platform
+import random
+import re
+import subprocess
+import time
+import zipfile
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path, PurePosixPath
+from urllib.request import Request, urlopen
+
+REVIEW_FIELDS = ['id', 'split', 'task', 'scenario_group', 'question', 'answer_a',
+                 'answer_b', 'status', 'decision', 'comment', 'reviewer',
+                 'review_focus', 'reference_urls', 'pair_sha256']
+DECISIONS = {'A', 'B', 'tie', 'discard'}
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False,
+                                    sort_keys=True).encode()).hexdigest()
+
+
+def collection_protocol(root):
+    root = Path(root)
+    config = json.loads((root / 'data/preferences/collection_config.json').read_text(encoding='utf-8'))
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+    return {'collection': config, 'prompts_sha256': sha256(root / 'data/preferences/prompts.jsonl'),
+            'sources_sha256': sha256(root / 'data/preferences/sources.json'),
+            'collector_sha256': sha256(root / 'scripts/prepare_preferences.py'),
+            'source_commit': commit}
+
+
+def read_jsonl(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding='utf-8').splitlines()
+            if line.strip()]
+
+
+def write_json(path, value):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n',
+                          encoding='utf-8', newline='\n')
+
+
+def write_jsonl(path, rows):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(''.join(json.dumps(row, ensure_ascii=False) + '\n'
+                                 for row in rows), encoding='utf-8', newline='\n')
+
+
+def normalize(text):
+    return ' '.join(re.findall(r'\w+', text.casefold().replace('ё', 'е')))
+
+
+def audit_prompts(root):
+    root = Path(root)
+    prompts = read_jsonl(root / 'data/preferences/prompts.jsonl')
+    sources = json.loads((root / 'data/preferences/sources.json').read_text(encoding='utf-8'))
+    ids, questions, groups = set(), set(), {'train': set(), 'validation': set()}
+    blocked = {}
+    for relative in ['data/eval_questions.jsonl', 'data/v3/sft_metadata.jsonl',
+                     'data/sft_metadata.jsonl', 'data/sft_metadata_raw.jsonl']:
+        for row in read_jsonl(root / relative):
+            blocked.setdefault(normalize(row['question']), relative)
+    for row in prompts:
+        question = normalize(row['question'])
+        assert row['id'] not in ids and question not in questions, row['id']
+        assert question not in blocked, (row['id'], blocked.get(question))
+        assert row['task'] in {'care', 'diagnosis'}
+        assert row['split'] in groups
+        assert row['question'].strip() and row['review_focus'].strip()
+        assert row['reference_ids'] and all(ref in sources for ref in row['reference_ids'])
+        ids.add(row['id']); questions.add(question)
+        groups[row['split']].add(row['scenario_group'])
+    assert not groups['train'] & groups['validation'], 'Scenario groups overlap'
+    assert len(prompts) == 100
+    assert Counter(row['task'] for row in prompts) == {'care': 50, 'diagnosis': 50}
+    assert Counter(row['split'] for row in prompts) == {'train': 80, 'validation': 20}
+    # Lexical overlap is a review aid, not proof of semantic independence.
+    evaluation = read_jsonl(root / 'data/eval_questions.jsonl')
+    nearest = []
+    for row in prompts:
+        words = set(normalize(row['question']).split())
+        scores = []
+        for item in evaluation:
+            other = set(normalize(item['question']).split())
+            scores.append((len(words & other) / len(words | other), item['id']))
+        score, closest = max(scores)
+        nearest.append({'id': row['id'], 'nearest_eval_id': closest,
+                        'word_jaccard': round(score, 4)})
+    summary = {'n_questions': len(prompts), 'tasks': dict(Counter(r['task'] for r in prompts)),
+               'splits': dict(Counter(r['split'] for r in prompts)),
+               'input_sha256': {relative: sha256(root / relative) for relative in
+                   ['data/preferences/prompts.jsonl', 'data/preferences/sources.json',
+                    'data/eval_questions.jsonl', 'data/v3/sft_metadata.jsonl',
+                    'data/sft_metadata.jsonl', 'data/sft_metadata_raw.jsonl']},
+               'groups': {key: sorted(value) for key, value in groups.items()},
+               'exact_overlap_with_prior_questions': 0, 'scenario_group_overlap': 0,
+               'max_eval_word_jaccard': max(r['word_jaccard'] for r in nearest),
+               'nearest_eval_questions': nearest}
+    return prompts, summary
+
+
+def ensure_adapter(root, config):
+    root = Path(root)
+    spec = config['adapter']
+    cache = root / '.cache/preference_model'
+    cache.mkdir(parents=True, exist_ok=True)
+    archive = cache / 'sft.zip'
+    if not archive.exists() or sha256(archive) != spec['archive_sha256']:
+        partial = cache / 'sft.zip.part'
+        request = Request(spec['archive_url'], headers={'User-Agent': 'PlantAdvisor'})
+        size = 0
+        with urlopen(request, timeout=120) as response, partial.open('wb') as stream:
+            while block := response.read(1024 * 1024):
+                size += len(block)
+                if size > spec['archive_size']:
+                    raise ValueError('Adapter archive exceeds its recorded size')
+                stream.write(block)
+        if size != spec['archive_size'] or sha256(partial) != spec['archive_sha256']:
+            raise ValueError('Adapter archive checksum or size differs')
+        partial.replace(archive)
+    adapter = cache / 'adapter'
+    adapter.mkdir(exist_ok=True)
+    with zipfile.ZipFile(archive) as bundle:
+        entries = json.loads(bundle.read('ARTIFACTS_MANIFEST.json'))['files']
+        selected = [item for item in entries if item['path'].startswith(spec['prefix'])]
+        if not selected:
+            raise ValueError('Adapter files missing from archive manifest')
+        for entry in selected:
+            name = entry['path']
+            relative = PurePosixPath(name).relative_to(spec['prefix'])
+            if relative.is_absolute() or '..' in relative.parts or '\\' in name:
+                raise ValueError('Unsafe archive path')
+            target = adapter.joinpath(*relative.parts)
+            if target.is_file() and sha256(target) == entry['sha256']:
+                continue
+            data = bundle.read(name)
+            if len(data) != entry['size'] or hashlib.sha256(data).hexdigest() != entry['sha256']:
+                raise ValueError('Adapter member checksum differs: ' + name)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+    if sha256(adapter / 'adapter_model.safetensors') != spec['weights_sha256']:
+        raise ValueError('Wrong SFT adapter weights')
+    return adapter
+
+
+def pair_digest(pair):
+    keys = ['id', 'split', 'task', 'scenario_group', 'question', 'answer_a', 'answer_b']
+    return fingerprint({key: pair[key].replace('\r\n', '\n').replace('\r', '\n') for key in keys})
+
+
+def read_reviews(path):
+    with Path(path).open(encoding='utf-8-sig', newline='') as stream:
+        reader = csv.DictReader(stream)
+        fields = reader.fieldnames or []
+        rows = list(reader)
+    if not set(REVIEW_FIELDS) <= set(fields):
+        raise ValueError('Review CSV has missing columns')
+    if len({r['id'] for r in rows}) != len(rows):
+        raise ValueError('Duplicate IDs in review CSV')
+    return {row['id']: row for row in rows}
+
+
+def prepare_review(root, output):
+    root, output = Path(root), Path(output)
+    config = json.loads((output / 'run_config.json').read_text(encoding='utf-8'))
+    if (sha256(root / 'data/preferences/prompts.jsonl') != config['prompts_sha256']
+            or sha256(root / 'data/preferences/sources.json') != config['sources_sha256']):
+        raise ValueError('Questions or references differ from the collection protocol')
+    prompts, _ = audit_prompts(root)
+    sources = json.loads((root / 'data/preferences/sources.json').read_text(encoding='utf-8'))
+    records = read_jsonl(output / 'candidates.jsonl') if (output / 'candidates.jsonl').exists() else []
+    allowed = {row['id']: row for row in prompts}
+    by_id = {}
+    for row in records:
+        if (row['protocol_sha256'] != config['protocol_sha256']
+                or row['id'] not in allowed or row['slot'] not in (0, 1)
+                or row['question'] != allowed[row['id']]['question']):
+            raise ValueError('Candidate belongs to another protocol')
+        key = (row['id'], row['slot'])
+        if key in by_id:
+            raise ValueError('Duplicate candidate: ' + str(key))
+        by_id[key] = row
+    previous = read_reviews(output / 'review.csv') if (output / 'review.csv').exists() else {}
+    pairs, review = [], []
+    for item in prompts:
+        keys = [(item['id'], slot) for slot in (0, 1)]
+        if not all(key in by_id for key in keys):
+            continue
+        order = [by_id[key] for key in keys]
+        order_seed = int(hashlib.sha256(('order:' + item['id'] + ':' + config['protocol_sha256']).encode()).hexdigest()[:12], 16)
+        random.Random(order_seed).shuffle(order)
+        a, b = order
+        if any(row['question'] != item['question'] for row in order):
+            raise ValueError('Candidate question differs')
+        status = ('empty' if not a['answer'].strip() or not b['answer'].strip()
+                  else 'duplicate' if normalize(a['answer']) == normalize(b['answer'])
+                  else 'truncated' if a['hit_token_limit'] or b['hit_token_limit'] else 'ready')
+        pair = {key: item[key] for key in ['id', 'split', 'task', 'scenario_group', 'question', 'review_focus']}
+        pair.update(answer_a=a['answer'], answer_b=b['answer'], status=status,
+                    candidate_a_slot=a['slot'], candidate_b_slot=b['slot'],
+                    protocol_sha256=config['protocol_sha256'],
+                    reference_urls='; '.join(sources[ref]['url'] for ref in item['reference_ids']))
+        pair['pair_sha256'] = pair_digest(pair)
+        pairs.append(pair)
+        row = {key: pair.get(key, '') for key in REVIEW_FIELDS}
+        row.update(decision='' if status == 'ready' else 'discard', comment='', reviewer='')
+        if item['id'] in previous:
+            saved = previous[item['id']]
+            if saved['pair_sha256'] != pair['pair_sha256'] or pair_digest(saved) != pair['pair_sha256']:
+                raise ValueError('Saved review text differs: ' + item['id'])
+            row.update({key: saved[key] for key in ['decision', 'comment', 'reviewer']})
+        review.append(row)
+    write_jsonl(output / 'pairs.jsonl', pairs)
+    with (output / 'review.csv').open('w', encoding='utf-8-sig', newline='') as stream:
+        writer = csv.DictWriter(stream, fieldnames=REVIEW_FIELDS)
+        writer.writeheader(); writer.writerows(review)
+    html = REVIEW_HTML.replace('__REVIEW_DATA__', json.dumps({'rows': review,
+        'storage_key': 'plantadvisor:' + config['protocol_sha256']}, ensure_ascii=False).replace('<', '\\u003c'))
+    (output / 'review.html').write_text(html, encoding='utf-8', newline='\n')
+    summary = {'generated_candidates': len(records), 'complete_pairs': len(pairs),
+               'pair_statuses': dict(Counter(row['status'] for row in pairs)),
+               'expected_pairs': len(prompts), 'protocol_sha256': config['protocol_sha256']}
+    write_json(output / 'collection_summary.json', summary)
+    return summary
+
+
+def package(output):
+    output = Path(output)
+    archive = output / 'preference_review.zip'
+    names = ['candidates.jsonl', 'pairs.jsonl', 'review.csv', 'review.html', 'run_config.json',
+             'sessions.jsonl', 'collection_summary.json', 'question_audit.json',
+             'inputs/prompts.jsonl', 'inputs/sources.json', 'inputs/collection_config.json']
+    with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED) as bundle:
+        for name in names:
+            if (output / name).is_file():
+                bundle.write(output / name, name)
+    return archive
+
+
+def generate(root, output, limit=None):
+    import importlib.metadata
+    import torch
+    from peft import PeftModel
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    root, output = Path(root), Path(output)
+    prompts, audit = audit_prompts(root)
+    if not torch.cuda.is_available():
+        raise RuntimeError('Для генерации подключите GPU T4 в Colab.')
+    output.mkdir(parents=True, exist_ok=True)
+    config_path = root / 'data/preferences/collection_config.json'
+    config = json.loads(config_path.read_text(encoding='utf-8'))
+    assert config['candidates_per_prompt'] == 2
+    adapter = ensure_adapter(root, config)
+    protocol = collection_protocol(root)
+    run = {**protocol, 'protocol_sha256': fingerprint(protocol)}
+    config_out = output / 'run_config.json'
+    if config_out.exists() and json.loads(config_out.read_text(encoding='utf-8')) != run:
+        raise ValueError('Output directory contains another collection protocol')
+    write_json(config_out, run); write_json(output / 'question_audit.json', audit)
+    (output / 'inputs').mkdir(exist_ok=True)
+    for name in ['prompts.jsonl', 'sources.json', 'collection_config.json']:
+        (output / 'inputs' / name).write_bytes((root / 'data/preferences' / name).read_bytes())
+    path = output / 'candidates.jsonl'
+    cached = read_jsonl(path) if path.exists() else []
+    allowed = {r['id']: r for r in prompts}
+    done = set()
+    for row in cached:
+        key = (row['id'], row['slot'])
+        if (key in done or row['id'] not in allowed or row['slot'] not in (0, 1)
+                or row['question'] != allowed[row['id']]['question']
+                or row['protocol_sha256'] != run['protocol_sha256']):
+            raise ValueError('Invalid cached candidate: ' + str(key))
+        done.add(key)
+    pilot = config['pilot_ids']
+    ordered = [allowed[item_id] for item_id in pilot] + [r for r in prompts if r['id'] not in pilot]
+    selected = ordered[:limit] if limit else ordered
+    if not any((row['id'], slot) not in done for row in selected for slot in (0, 1)):
+        return prepare_review(root, output)
+    tokenizer = AutoTokenizer.from_pretrained(adapter, local_files_only=True)
+    if tokenizer.pad_token_id is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    quantization = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type='nf4',
+        bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=torch.float16)
+    base = AutoModelForCausalLM.from_pretrained(config['model_id'], revision=config['base_revision'],
+        device_map={'': 0}, quantization_config=quantization, dtype=torch.float16)
+    model = PeftModel.from_pretrained(base, adapter, is_trainable=False)
+    model.eval(); model.config.use_cache = True
+    environment = {'started_at_utc': datetime.now(timezone.utc).isoformat(),
+        'python': platform.python_version(), 'torch': torch.__version__,
+        'gpu': torch.cuda.get_device_name(0), 'cuda': torch.version.cuda,
+        'packages': {name: importlib.metadata.version(name) for name in
+                     ['transformers', 'peft', 'accelerate', 'bitsandbytes', 'safetensors']},
+        'model_generation_defaults': model.generation_config.to_dict()}
+    with (output / 'sessions.jsonl').open('a', encoding='utf-8') as stream:
+        stream.write(json.dumps(environment, ensure_ascii=False) + '\n')
+    try:
+        for item in selected:
+            messages = [{'role': 'system', 'content': config['system_prompt']},
+                        {'role': 'user', 'content': item['question']}]
+            inputs = tokenizer.apply_chat_template(messages, tokenize=True, add_generation_prompt=True,
+                return_tensors='pt', return_dict=True).to(model.device)
+            for slot in (0, 1):
+                if (item['id'], slot) in done:
+                    continue
+                seed = int(hashlib.sha256(f"{config['seed']}:{item['id']}:{slot}".encode()).hexdigest()[:8], 16) % (2**31)
+                random.seed(seed); torch.manual_seed(seed); torch.cuda.manual_seed_all(seed)
+                start = time.perf_counter()
+                with torch.inference_mode():
+                    generated = model.generate(**inputs, **config['generation'], pad_token_id=tokenizer.pad_token_id)
+                tokens = generated[0, inputs['input_ids'].shape[-1]:]
+                eos = model.generation_config.eos_token_id
+                eos = {eos} if isinstance(eos, int) else set(eos or [])
+                record = {'id': item['id'], 'slot': slot, 'task': item['task'], 'question': item['question'],
+                    'seed': seed, 'answer': tokenizer.decode(tokens, skip_special_tokens=True).strip(),
+                    'generated_tokens': len(tokens), 'seconds': round(time.perf_counter() - start, 3),
+                    'hit_token_limit': bool(len(tokens) >= config['generation']['max_new_tokens'] and int(tokens[-1]) not in eos),
+                    'protocol_sha256': run['protocol_sha256']}
+                with path.open('a', encoding='utf-8') as stream:
+                    stream.write(json.dumps(record, ensure_ascii=False) + '\n')
+                done.add((item['id'], slot))
+                print(f"{item['id']} / {slot + 1}: {len(tokens)} токенов", flush=True)
+                if len(done) % 10 == 0:
+                    prepare_review(root, output); package(output)
+    finally:
+        try:
+            prepare_review(root, output); package(output)
+        finally:
+            del model, base
+            import gc
+            gc.collect(); torch.cuda.empty_cache()
+    return prepare_review(root, output)
+
+
+def export_dataset(output, reviews, dataset_dir, reviewer=''):
+    output, dataset_dir = Path(output), Path(dataset_dir)
+    run = json.loads((output / 'run_config.json').read_text(encoding='utf-8'))
+    protocol = {key: run[key] for key in ['collection', 'prompts_sha256', 'sources_sha256',
+                                        'collector_sha256', 'source_commit']}
+    if fingerprint(protocol) != run['protocol_sha256']:
+        raise ValueError('Collection configuration checksum differs')
+    inputs = output / 'inputs'
+    if (sha256(inputs / 'prompts.jsonl') != run['prompts_sha256']
+            or sha256(inputs / 'sources.json') != run['sources_sha256']
+            or json.loads((inputs / 'collection_config.json').read_text(encoding='utf-8')) != run['collection']):
+        raise ValueError('Collection inputs differ from their recorded checksums')
+    prompts = {row['id']: row for row in read_jsonl(inputs / 'prompts.jsonl')}
+    pairs = read_jsonl(output / 'pairs.jsonl')
+    summary = json.loads((output / 'collection_summary.json').read_text(encoding='utf-8'))
+    if len(pairs) != summary['expected_pairs'] or len(pairs) != 100:
+        raise ValueError('Complete candidate generation before exporting the dataset')
+    if len({p['id'] for p in pairs}) != len(pairs):
+        raise ValueError('Duplicate pairs')
+    candidates = read_jsonl(output / 'candidates.jsonl')
+    by_slot = {(row['id'], row['slot']): row for row in candidates}
+    if len(by_slot) != len(candidates):
+        raise ValueError('Duplicate candidate records')
+    labels = read_reviews(reviews)
+    if set(labels) != {p['id'] for p in pairs}:
+        raise ValueError('Review IDs differ from collected pairs')
+    datasets, annotations = {'train': [], 'validation': []}, []
+    accepted_ids = {'train': [], 'validation': []}
+    groups = {'train': set(), 'validation': set()}
+    for pair in pairs:
+        original = prompts[pair['id']]
+        if any(pair[key] != original[key] for key in ['question', 'split', 'task', 'scenario_group']):
+            raise ValueError('Pair differs from the original question: ' + pair['id'])
+        if pair_digest(pair) != pair['pair_sha256'] or pair['protocol_sha256'] != run['protocol_sha256']:
+            raise ValueError('Pair fingerprint differs: ' + pair['id'])
+        for side in ['a', 'b']:
+            source = by_slot[(pair['id'], pair['candidate_' + side + '_slot'])]
+            if (source['answer'] != pair['answer_' + side] or source['question'] != pair['question']
+                    or source['protocol_sha256'] != pair['protocol_sha256']):
+                raise ValueError('Pair does not match SFT candidate: ' + pair['id'])
+        row = labels[pair['id']]
+        if row['pair_sha256'] != pair['pair_sha256'] or pair_digest(row) != pair['pair_sha256']:
+            raise ValueError('Review question or answers were edited: ' + pair['id'])
+        decision = row['decision'].strip()
+        if decision not in DECISIONS:
+            raise ValueError('Unreviewed pair: ' + pair['id'])
+        if pair['status'] != 'ready' and decision != 'discard':
+            raise ValueError('Incomplete, truncated or duplicate pair must be discarded: ' + pair['id'])
+        name = row['reviewer'].strip() or reviewer.strip()
+        if decision in {'A', 'B'} and not name:
+            raise ValueError('Specify reviewer for accepted pair: ' + pair['id'])
+        if decision in {'A', 'B'}:
+            chosen_key, rejected_key = ('a', 'b') if decision == 'A' else ('b', 'a')
+            record = {'prompt': [{'role': 'system', 'content': run['collection']['system_prompt']},
+                                 {'role': 'user', 'content': pair['question']}],
+                'chosen': [{'role': 'assistant', 'content': pair['answer_' + chosen_key]}],
+                'rejected': [{'role': 'assistant', 'content': pair['answer_' + rejected_key]}]}
+            datasets[pair['split']].append(record)
+            accepted_ids[pair['split']].append(pair['id'])
+            groups[pair['split']].add(pair['scenario_group'])
+        annotations.append({'id': pair['id'], 'split': pair['split'], 'decision': decision,
+            'reviewer': name, 'comment': row['comment'], 'pair_sha256': pair['pair_sha256'],
+            'protocol_sha256': pair['protocol_sha256'], 'status': pair['status'],
+            'decision_origin': 'manual' if pair['status'] == 'ready' else 'automatic_quality_filter'})
+    if not all(datasets.values()):
+        raise ValueError('Both train and validation require accepted pairs')
+    if groups['train'] & groups['validation']:
+        raise ValueError('Scenario groups overlap')
+    for split, rows in datasets.items():
+        write_jsonl(dataset_dir / (split + '.jsonl'), rows)
+    write_jsonl(dataset_dir / 'annotations.jsonl', annotations)
+    manifest = {'origin': 'manually_ranked_sft_candidates', 'protocol_sha256': run['protocol_sha256'],
+        'splits': {key: len(rows) for key, rows in datasets.items()},
+        'accepted_ids': accepted_ids,
+        'decisions': dict(Counter(r['decision'] for r in annotations)),
+        'files': {name: sha256(dataset_dir / name) for name in
+                  ['train.jsonl', 'validation.jsonl', 'annotations.jsonl']}}
+    write_json(dataset_dir / 'manifest.json', manifest)
+    return manifest
+
+
+REVIEW_HTML = r'''<!doctype html><html lang="ru"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PlantAdvisor: оценка ответов</title>
+<style>body{font:16px/1.5 system-ui;max-width:1300px;margin:24px auto;padding:0 20px;color:#17212b;background:#f7f8fa}h1{font-size:26px}header,.panel{background:white;padding:20px;border:1px solid #d5dbe2;border-radius:10px;margin-bottom:16px}.answers{display:grid;grid-template-columns:1fr 1fr;gap:16px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui}button,input,textarea,select{font:inherit;padding:8px;margin:5px;border:1px solid #aeb8c2;border-radius:5px}button{cursor:pointer;background:white}button.selected{background:#d9eaff;border:2px solid #2563a6}textarea{width:95%;min-height:60px}.muted{color:#536273}@media(max-width:750px){.answers{grid-template-columns:1fr}}</style>
+<header><h1>Ручная оценка ответов PlantAdvisor</h1><p>Предпочтителен правильный, конкретный и осторожный ответ. Проверьте, есть ли понятные действия и обоснованные проверки. Длина и оформление сами по себе не определяют выбор. При недостатке данных хороший ответ обозначает неопределённость.</p>
+<label>Рецензент <input id="reviewer" placeholder="Имя или обозначение"></label><button id="download">Скачать разметку CSV</button><p id="progress"></p></header>
+<div class="panel"><button id="prev">← Назад</button><button id="next">Далее →</button><button id="pending">К неоценённой паре</button><p id="meta" class="muted"></p><h2 id="question"></h2><p id="focus"></p><p id="references"></p></div>
+<div class="answers"><section class="panel"><h2>Ответ A</h2><pre id="a"></pre></section><section class="panel"><h2>Ответ B</h2><pre id="b"></pre></section></div>
+<div class="panel"><div id="choices"></div><label>Комментарий<br><textarea id="comment"></textarea></label><p class="muted" id="save-state">Разметка сохраняется в этом браузере. Перед передачей результатов скачайте CSV. Исходные ответы не редактируются.</p></div>
+<script id="data" type="application/json">__REVIEW_DATA__</script><script>
+const payload=JSON.parse(document.getElementById('data').textContent),rows=payload.rows;
+let index=0,local={};try{local=JSON.parse(localStorage.getItem(payload.storage_key)||'{}')}catch(e){document.getElementById('save-state').textContent='Автосохранение недоступно. Скачивайте CSV перед закрытием страницы.'}
+for(const row of rows){const saved=local[row.id];if(saved&&saved.hash===row.pair_sha256)Object.assign(row,saved.label)}
+const el=id=>document.getElementById(id);el('reviewer').value=rows.find(r=>r.reviewer)?.reviewer||'';
+function save(){const row=rows[index];if(row){row.comment=el('comment').value;row.reviewer=el('reviewer').value;local[row.id]={hash:row.pair_sha256,label:{decision:row.decision,comment:row.comment,reviewer:row.reviewer}};try{localStorage.setItem(payload.storage_key,JSON.stringify(local))}catch(e){el('save-state').textContent='Автосохранение недоступно. Скачивайте CSV перед закрытием страницы.'}}}
+function draw(){if(!rows.length){el('question').textContent='Нет завершённых пар';return}const row=rows[index];
+const reasons={empty:'пустой ответ',duplicate:'совпадающие ответы',truncated:'ответ обрезан по длине'};
+el('meta').textContent=`${index+1} / ${rows.length} · ${row.id} · ${row.task==='care'?'Уход':'Диагностика'}${row.status==='ready'?'':' · Исключена: '+reasons[row.status]}`;
+el('question').textContent=row.question;el('a').textContent=row.answer_a;el('b').textContent=row.answer_b;el('focus').textContent=row.review_focus;el('comment').value=row.comment;
+el('references').replaceChildren();for(const url of row.reference_urls.split('; ')){const a=document.createElement('a');a.textContent='Источник ';a.href=url;a.target='_blank';a.rel='noopener noreferrer';el('references').append(a)}
+el('choices').replaceChildren();for(const [value,title] of [['A','Лучше A'],['B','Лучше B'],['tie','Равноценны'],['discard','Оба плохие / исключить']]){const button=document.createElement('button');button.textContent=title;button.className=row.decision===value?'selected':'';button.disabled=row.status!=='ready'&&value!=='discard';button.onclick=()=>{row.decision=value;save();draw()};el('choices').append(button)}
+el('progress').textContent=`Размечено ${rows.filter(r=>r.decision).length} из ${rows.length} пар`;}
+el('comment').oninput=save;el('reviewer').oninput=save;
+el('prev').onclick=()=>{save();index=Math.max(0,index-1);draw()};el('next').onclick=()=>{save();index=Math.min(rows.length-1,index+1);draw()};
+el('pending').onclick=()=>{save();const n=rows.findIndex(r=>!r.decision);if(n>=0)index=n;draw()};
+el('download').onclick=()=>{save();const name=el('reviewer').value.trim();if(rows.some(r=>['A','B'].includes(r.decision))&&!name){alert('Укажите рецензента');return}const keys=['id','split','task','scenario_group','question','answer_a','answer_b','status','decision','comment','reviewer','review_focus','reference_urls','pair_sha256'];const q=x=>'"'+String(x??'').replaceAll('"','""')+'"';const csv='\ufeff'+[keys.map(q).join(','),...rows.map(r=>keys.map(k=>q(k==='reviewer'?(r[k]||name):r[k])).join(','))].join('\r\n');const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='review_completed.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000)};draw();
+</script></html>'''
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['audit', 'generate', 'review', 'export'])
+    parser.add_argument('--project-root', type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--output-dir', type=Path)
+    parser.add_argument('--limit', type=int)
+    parser.add_argument('--reviews', type=Path)
+    parser.add_argument('--dataset-dir', type=Path)
+    parser.add_argument('--reviewer', default='')
+    args = parser.parse_args()
+    if args.action == 'audit':
+        _, summary = audit_prompts(args.project_root)
+        if args.output_dir:
+            write_json(args.output_dir / 'question_audit.json', summary)
+        print(json.dumps({key: value for key, value in summary.items() if key != 'nearest_eval_questions'}, ensure_ascii=False, indent=2))
+        return
+    if args.output_dir is None:
+        parser.error('--output-dir is required')
+    if args.limit is not None and args.limit < 1:
+        parser.error('--limit must be positive')
+    if args.action == 'generate':
+        result = generate(args.project_root, args.output_dir, args.limit)
+        package(args.output_dir)
+    elif args.action == 'review':
+        result = prepare_review(args.project_root, args.output_dir)
+        package(args.output_dir)
+    else:
+        if args.reviews is None or args.dataset_dir is None:
+            parser.error('--reviews and --dataset-dir are required for export')
+        result = export_dataset(args.output_dir, args.reviews, args.dataset_dir, args.reviewer)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+if __name__ == '__main__':
+    main()

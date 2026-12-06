@@ -1,0 +1,17 @@
+{
+  "W": {
+    "title": "University of Maryland Extension — Watering Indoor Plants",
+    "url": "https://extension.umd.edu/resource/watering-indoor-plants",
+    "scope": "Проверка влажности, потребность в поливе, отток воды, солевые отложения"
+  },
+  "D": {
+    "title": "University of Maryland Extension — Diagnose Indoor Plant Problems",
+    "url": "https://extension.umd.edu/resource/diagnose-indoor-plant-problems",
+    "scope": "Симптомы, альтернативные причины, осмотр корней и вредителей"
+  },
+  "G": {
+    "title": "RHS — How to grow houseplants",
+    "url": "https://www.rhs.org.uk/plants/types/houseplants/growing-guide",
+    "scope": "Освещение, размещение, адаптация, пересадка и общий уход"
+  }
+}

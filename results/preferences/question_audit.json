@@ -1,0 +1,550 @@
+{
+  "n_questions": 100,
+  "tasks": {
+    "care": 50,
+    "diagnosis": 50
+  },
+  "splits": {
+    "train": 80,
+    "validation": 20
+  },
+  "input_sha256": {
+    "data/preferences/prompts.jsonl": "1340214616a55053bbe734ff23b1eaa59bf7a97ab53ce25cd339444efa5f654f",
+    "data/preferences/sources.json": "1fcd4912bdf678d63cb046e2bb7ea3716763bd57d3f9e90603a97a3251d64dc5",
+    "data/eval_questions.jsonl": "d250630e177583dbf8167a8678a2f0b11af7d68e69acb1d9a9e616415305acd2",
+    "data/v3/sft_metadata.jsonl": "9bc96b687694dfa6de53c47b447147acbacd592491bf351b26a97a7f04d2c3e7",
+    "data/sft_metadata.jsonl": "9823534f5fb30de714c26d9e6a85752816ee46bbb88becc41b2d07ef3ae27f9a",
+    "data/sft_metadata_raw.jsonl": "88bf1912632d11219e0e54b661c1c52567c5adcacdaaac43c2be8f1b37c7800a"
+  },
+  "groups": {
+    "train": [
+      "conflicting_moisture_signs",
+      "drainage_setup",
+      "humidity_handling",
+      "leaf_age_pattern",
+      "light_change_damage",
+      "light_transition",
+      "new_plant_management",
+      "pest_evidence",
+      "repot_choice",
+      "root_stem_triage",
+      "salt_context",
+      "temperature_placement",
+      "treatment_uncertainty",
+      "water_absorption",
+      "watering_decision",
+      "wet_mix_wilt"
+    ],
+    "validation": [
+      "after_repot_timeline",
+      "bud_loss_context",
+      "feeding_decision",
+      "temporary_absence"
+    ]
+  },
+  "exact_overlap_with_prior_questions": 0,
+  "scenario_group_overlap": 0,
+  "max_eval_word_jaccard": 0.2727,
+  "nearest_eval_questions": [
+    {
+      "id": "P001",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P002",
+      "nearest_eval_id": "q27",
+      "word_jaccard": 0.1034
+    },
+    {
+      "id": "P003",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P004",
+      "nearest_eval_id": "q27",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P005",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1429
+    },
+    {
+      "id": "P006",
+      "nearest_eval_id": "q09",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P007",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P008",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P009",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P010",
+      "nearest_eval_id": "q01",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P011",
+      "nearest_eval_id": "q07",
+      "word_jaccard": 0.1429
+    },
+    {
+      "id": "P012",
+      "nearest_eval_id": "q13",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P013",
+      "nearest_eval_id": "q21",
+      "word_jaccard": 0.0741
+    },
+    {
+      "id": "P014",
+      "nearest_eval_id": "q01",
+      "word_jaccard": 0.1304
+    },
+    {
+      "id": "P015",
+      "nearest_eval_id": "q28",
+      "word_jaccard": 0.1034
+    },
+    {
+      "id": "P016",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1379
+    },
+    {
+      "id": "P017",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P018",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1364
+    },
+    {
+      "id": "P019",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P020",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1304
+    },
+    {
+      "id": "P021",
+      "nearest_eval_id": "q02",
+      "word_jaccard": 0.1481
+    },
+    {
+      "id": "P022",
+      "nearest_eval_id": "q23",
+      "word_jaccard": 0.15
+    },
+    {
+      "id": "P023",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1304
+    },
+    {
+      "id": "P024",
+      "nearest_eval_id": "q01",
+      "word_jaccard": 0.2083
+    },
+    {
+      "id": "P025",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P026",
+      "nearest_eval_id": "q13",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "P027",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1304
+    },
+    {
+      "id": "P028",
+      "nearest_eval_id": "q05",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P029",
+      "nearest_eval_id": "q19",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P030",
+      "nearest_eval_id": "q26",
+      "word_jaccard": 0.16
+    },
+    {
+      "id": "P031",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P032",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P033",
+      "nearest_eval_id": "q28",
+      "word_jaccard": 0.0968
+    },
+    {
+      "id": "P034",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P035",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.125
+    },
+    {
+      "id": "P036",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.1071
+    },
+    {
+      "id": "P037",
+      "nearest_eval_id": "q17",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P038",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P039",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P040",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.0714
+    },
+    {
+      "id": "P041",
+      "nearest_eval_id": "q15",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P042",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.0909
+    },
+    {
+      "id": "P043",
+      "nearest_eval_id": "q05",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P044",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P045",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P046",
+      "nearest_eval_id": "q27",
+      "word_jaccard": 0.125
+    },
+    {
+      "id": "P047",
+      "nearest_eval_id": "q01",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P048",
+      "nearest_eval_id": "q11",
+      "word_jaccard": 0.0741
+    },
+    {
+      "id": "P049",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.0909
+    },
+    {
+      "id": "P050",
+      "nearest_eval_id": "q09",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P051",
+      "nearest_eval_id": "q02",
+      "word_jaccard": 0.2727
+    },
+    {
+      "id": "P052",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.1481
+    },
+    {
+      "id": "P053",
+      "nearest_eval_id": "q15",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P054",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.16
+    },
+    {
+      "id": "P055",
+      "nearest_eval_id": "q15",
+      "word_jaccard": 0.0833
+    },
+    {
+      "id": "P056",
+      "nearest_eval_id": "q28",
+      "word_jaccard": 0.2069
+    },
+    {
+      "id": "P057",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P058",
+      "nearest_eval_id": "q22",
+      "word_jaccard": 0.129
+    },
+    {
+      "id": "P059",
+      "nearest_eval_id": "q28",
+      "word_jaccard": 0.1538
+    },
+    {
+      "id": "P060",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.0769
+    },
+    {
+      "id": "P061",
+      "nearest_eval_id": "q28",
+      "word_jaccard": 0.1379
+    },
+    {
+      "id": "P062",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1429
+    },
+    {
+      "id": "P063",
+      "nearest_eval_id": "q18",
+      "word_jaccard": 0.1034
+    },
+    {
+      "id": "P064",
+      "nearest_eval_id": "q22",
+      "word_jaccard": 0.1333
+    },
+    {
+      "id": "P065",
+      "nearest_eval_id": "q22",
+      "word_jaccard": 0.1034
+    },
+    {
+      "id": "P066",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1538
+    },
+    {
+      "id": "P067",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1818
+    },
+    {
+      "id": "P068",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.1429
+    },
+    {
+      "id": "P069",
+      "nearest_eval_id": "q11",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P070",
+      "nearest_eval_id": "q19",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P071",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.0714
+    },
+    {
+      "id": "P072",
+      "nearest_eval_id": "q09",
+      "word_jaccard": 0.0385
+    },
+    {
+      "id": "P073",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "P074",
+      "nearest_eval_id": "q22",
+      "word_jaccard": 0.1538
+    },
+    {
+      "id": "P075",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P076",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1
+    },
+    {
+      "id": "P077",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "P078",
+      "nearest_eval_id": "q02",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "P079",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.069
+    },
+    {
+      "id": "P080",
+      "nearest_eval_id": "q12",
+      "word_jaccard": 0.1379
+    },
+    {
+      "id": "P081",
+      "nearest_eval_id": "q18",
+      "word_jaccard": 0.1034
+    },
+    {
+      "id": "P082",
+      "nearest_eval_id": "q21",
+      "word_jaccard": 0.0417
+    },
+    {
+      "id": "P083",
+      "nearest_eval_id": "q07",
+      "word_jaccard": 0.1071
+    },
+    {
+      "id": "P084",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.1739
+    },
+    {
+      "id": "P085",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P086",
+      "nearest_eval_id": "q14",
+      "word_jaccard": 0.2273
+    },
+    {
+      "id": "P087",
+      "nearest_eval_id": "q10",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P088",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.1154
+    },
+    {
+      "id": "P089",
+      "nearest_eval_id": "q08",
+      "word_jaccard": 0.1739
+    },
+    {
+      "id": "P090",
+      "nearest_eval_id": "q20",
+      "word_jaccard": 0.12
+    },
+    {
+      "id": "P091",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P092",
+      "nearest_eval_id": "q04",
+      "word_jaccard": 0.0714
+    },
+    {
+      "id": "P093",
+      "nearest_eval_id": "q21",
+      "word_jaccard": 0.0833
+    },
+    {
+      "id": "P094",
+      "nearest_eval_id": "q09",
+      "word_jaccard": 0.08
+    },
+    {
+      "id": "P095",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.1364
+    },
+    {
+      "id": "P096",
+      "nearest_eval_id": "q16",
+      "word_jaccard": 0.1111
+    },
+    {
+      "id": "P097",
+      "nearest_eval_id": "q04",
+      "word_jaccard": 0.1667
+    },
+    {
+      "id": "P098",
+      "nearest_eval_id": "q15",
+      "word_jaccard": 0.087
+    },
+    {
+      "id": "P099",
+      "nearest_eval_id": "q29",
+      "word_jaccard": 0.0952
+    },
+    {
+      "id": "P100",
+      "nearest_eval_id": "q18",
+      "word_jaccard": 0.16
+    }
+  ]
+}
