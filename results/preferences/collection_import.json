@@ -1,0 +1,51 @@
+{
+  "source_archive_name": "preference_review (3).zip",
+  "source_archive_sha256": "0064e5baac0ad076fe06a80f3c7029dd3bb64c9d5ca115b4fe69962a0f748542",
+  "files": [
+    {
+      "path": "results/preferences/collection/candidates.jsonl",
+      "size": 255690,
+      "sha256": "33c69c791ba4ac4509623a4ae20c334f066409fde220f000139d6dc019ab7d10"
+    },
+    {
+      "path": "results/preferences/collection/collection_summary.json",
+      "size": 216,
+      "sha256": "acbfed6c7acb46300f2886de6e639a8f015bf25065d46c162e73f23df85a68a6"
+    },
+    {
+      "path": "results/preferences/collection/inputs/collection_config.json",
+      "size": 2024,
+      "sha256": "3585096dd5aa5b0f608e71345e147072991e8b5b82b1e5c2ea71bdf4b8a7c0bb"
+    },
+    {
+      "path": "results/preferences/collection/inputs/prompts.jsonl",
+      "size": 61479,
+      "sha256": "1340214616a55053bbe734ff23b1eaa59bf7a97ab53ce25cd339444efa5f654f"
+    },
+    {
+      "path": "results/preferences/collection/inputs/sources.json",
+      "size": 875,
+      "sha256": "1fcd4912bdf678d63cb046e2bb7ea3716763bd57d3f9e90603a97a3251d64dc5"
+    },
+    {
+      "path": "results/preferences/collection/pairs.jsonl",
+      "size": 251330,
+      "sha256": "c634970c1b086423e3bd0ff8e89900ad50d6214ee801149fff431b75e201f986"
+    },
+    {
+      "path": "results/preferences/collection/question_audit.json",
+      "size": 10870,
+      "sha256": "d7adc11aa53db8ebca821579e995fdd1159cbdf03821ab0d5f631d09f0fcce43"
+    },
+    {
+      "path": "results/preferences/collection/run_config.json",
+      "size": 2522,
+      "sha256": "1bc77708e48bcda5adaf42dffb7e3b0694cffdb8d01bdde2dc78df4e984786d1"
+    },
+    {
+      "path": "results/preferences/collection/sessions.jsonl",
+      "size": 4066,
+      "sha256": "d781a1156b0a7d8651947b7d586379e2f1eeda1ff5ed7657bdbae9e7a6951258"
+    }
+  ]
+}

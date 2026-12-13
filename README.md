@@ -11,7 +11,8 @@
 | [01_baseline_and_judge.ipynb](notebooks/01_baseline_and_judge.ipynb) | Исходная модель, 30 ответов, автоматическая проверка и модель-судья |
 | [02_dataset.ipynb](notebooks/02_dataset.ipynb) | Подготовка и проверка обучающих данных |
 | [03_training_and_evaluation.ipynb](notebooks/03_training_and_evaluation.ipynb) | Выполненное обучение, ответы, оценки, таблицы и графики |
-| [04_preference_dataset.ipynb](notebooks/04_preference_dataset.ipynb) | Генерация пар ответов SFT и ручная разметка предпочтений |
+| [04_preference_dataset.ipynb](notebooks/04_preference_dataset.ipynb) | Генерация дополнительных пар ответов SFT для preference-датасета |
+| [05_dpo_and_evaluation.ipynb](notebooks/05_dpo_and_evaluation.ipynb) | Обучение DPO, выбор параметров и сравнение с SFT |
 
 ## Результаты
 
@@ -58,7 +59,8 @@ QLoRA: NF4, `r=16`, `alpha=32`, dropout `0.10`, 2 эпохи, LR `3e-5`, эфф�
 | `sync_colab_data.py` | Загрузка проверенных входных файлов в Colab |
 | `update_v3_manifest.py` | Пересчёт контрольных сумм после намеренного изменения данных |
 | `export_submission_artifacts.py` | Сохранение весов, конфигураций, логов и оценок из Colab |
-| `prepare_preferences.py` | Сбор ответов SFT и преобразование ручной разметки в preference-JSONL |
+| `prepare_preferences.py` | Сбор ответов SFT и экспорт проверенных preference-пар |
+| `run_dpo.py` | Подбор параметров DPO, обучение, сравнение с SFT и экспорт артефактов |
 
 ```bash
 python scripts/audit_sft_v3.py
@@ -66,3 +68,9 @@ python scripts/sync_colab_data.py --project-root . --verify-local
 ```
 
 Крупные веса доступны через Releases; локальные архивы, кеши и checkpoints исключены из Git.
+
+## Выравнивание предпочтений
+
+Из 100 пар ответов SFT методом LLM-as-judge отобраны 50: 36 train и 14 validation. Это пилотный набор. Ответы сохранены без редактирования, для каждой пары доступны решение и объяснение. Подготовлены ещё 400 вопросов для расширения коллекции; их ответы предстоит получить от SFT-модели в ноутбуке 04.
+
+Ноутбук 05 содержит подбор четырёх комбинаций beta и learning rate, DPO с замороженной SFT-reference и оценку на прежних 30 контрольных вопросах. Код проверен на небольшой CPU-модели; обучение Qwen и оценка на T4 ещё не выполнены. [Данные, протокол и инструкции](data/preferences/README.md).

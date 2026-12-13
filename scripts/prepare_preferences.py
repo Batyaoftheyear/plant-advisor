@@ -1,4 +1,4 @@
-"""Collect SFT candidate pairs and convert manual rankings to a DPO dataset."""
+"""Collect SFT candidate pairs and export verified preference rankings."""
 from __future__ import annotations
 
 import argparse
@@ -35,12 +35,13 @@ def fingerprint(value):
                                     sort_keys=True).encode()).hexdigest()
 
 
-def collection_protocol(root):
+def collection_protocol(root, input_dir=None):
     root = Path(root)
-    config = json.loads((root / 'data/preferences/collection_config.json').read_text(encoding='utf-8'))
+    input_dir = Path(input_dir) if input_dir else root / 'data/preferences'
+    config = json.loads((input_dir / 'collection_config.json').read_text(encoding='utf-8'))
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
-    return {'collection': config, 'prompts_sha256': sha256(root / 'data/preferences/prompts.jsonl'),
-            'sources_sha256': sha256(root / 'data/preferences/sources.json'),
+    return {'collection': config, 'prompts_sha256': sha256(input_dir / 'prompts.jsonl'),
+            'sources_sha256': sha256(input_dir / 'sources.json'),
             'collector_sha256': sha256(root / 'scripts/prepare_preferences.py'),
             'source_commit': commit}
 
@@ -66,16 +67,21 @@ def normalize(text):
     return ' '.join(re.findall(r'\w+', text.casefold().replace('ё', 'е')))
 
 
-def audit_prompts(root):
+def audit_prompts(root, input_dir=None):
     root = Path(root)
-    prompts = read_jsonl(root / 'data/preferences/prompts.jsonl')
-    sources = json.loads((root / 'data/preferences/sources.json').read_text(encoding='utf-8'))
+    input_dir = Path(input_dir) if input_dir else root / 'data/preferences'
+    config = json.loads((input_dir / 'collection_config.json').read_text(encoding='utf-8'))
+    prompts = read_jsonl(input_dir / 'prompts.jsonl')
+    sources = json.loads((input_dir / 'sources.json').read_text(encoding='utf-8'))
     ids, questions, groups = set(), set(), {'train': set(), 'validation': set()}
     blocked = {}
     for relative in ['data/eval_questions.jsonl', 'data/v3/sft_metadata.jsonl',
                      'data/sft_metadata.jsonl', 'data/sft_metadata_raw.jsonl']:
         for row in read_jsonl(root / relative):
             blocked.setdefault(normalize(row['question']), relative)
+    if config.get('cohort') == 'additional':
+        for row in read_jsonl(root / 'data/preferences/prompts.jsonl'):
+            blocked.setdefault(normalize(row['question']), 'initial_preferences')
     for row in prompts:
         question = normalize(row['question'])
         assert row['id'] not in ids and question not in questions, row['id']
@@ -87,9 +93,10 @@ def audit_prompts(root):
         ids.add(row['id']); questions.add(question)
         groups[row['split']].add(row['scenario_group'])
     assert not groups['train'] & groups['validation'], 'Scenario groups overlap'
-    assert len(prompts) == 100
-    assert Counter(row['task'] for row in prompts) == {'care': 50, 'diagnosis': 50}
-    assert Counter(row['split'] for row in prompts) == {'train': 80, 'validation': 20}
+    count = config.get('expected_questions', 100)
+    assert len(prompts) == count
+    assert Counter(row['task'] for row in prompts) == {'care': count // 2, 'diagnosis': count // 2}
+    assert Counter(row['split'] for row in prompts) == {'train': count * 4 // 5, 'validation': count // 5}
     # Lexical overlap is a review aid, not proof of semantic independence.
     evaluation = read_jsonl(root / 'data/eval_questions.jsonl')
     nearest = []
@@ -104,10 +111,11 @@ def audit_prompts(root):
                         'word_jaccard': round(score, 4)})
     summary = {'n_questions': len(prompts), 'tasks': dict(Counter(r['task'] for r in prompts)),
                'splits': dict(Counter(r['split'] for r in prompts)),
-               'input_sha256': {relative: sha256(root / relative) for relative in
-                   ['data/preferences/prompts.jsonl', 'data/preferences/sources.json',
-                    'data/eval_questions.jsonl', 'data/v3/sft_metadata.jsonl',
-                    'data/sft_metadata.jsonl', 'data/sft_metadata_raw.jsonl']},
+               'input_sha256': {'prompts': sha256(input_dir / 'prompts.jsonl'),
+                    'sources': sha256(input_dir / 'sources.json'),
+                    **{relative: sha256(root / relative) for relative in
+                    ['data/eval_questions.jsonl', 'data/v3/sft_metadata.jsonl',
+                     'data/sft_metadata.jsonl', 'data/sft_metadata_raw.jsonl']}},
                'groups': {key: sorted(value) for key, value in groups.items()},
                'exact_overlap_with_prior_questions': 0, 'scenario_group_overlap': 0,
                'max_eval_word_jaccard': max(r['word_jaccard'] for r in nearest),
@@ -179,11 +187,12 @@ def read_reviews(path):
 def prepare_review(root, output):
     root, output = Path(root), Path(output)
     config = json.loads((output / 'run_config.json').read_text(encoding='utf-8'))
-    if (sha256(root / 'data/preferences/prompts.jsonl') != config['prompts_sha256']
-            or sha256(root / 'data/preferences/sources.json') != config['sources_sha256']):
+    inputs = output / 'inputs'
+    if (sha256(inputs / 'prompts.jsonl') != config['prompts_sha256']
+            or sha256(inputs / 'sources.json') != config['sources_sha256']):
         raise ValueError('Questions or references differ from the collection protocol')
-    prompts, _ = audit_prompts(root)
-    sources = json.loads((root / 'data/preferences/sources.json').read_text(encoding='utf-8'))
+    prompts, _ = audit_prompts(root, inputs)
+    sources = json.loads((inputs / 'sources.json').read_text(encoding='utf-8'))
     records = read_jsonl(output / 'candidates.jsonl') if (output / 'candidates.jsonl').exists() else []
     allowed = {row['id']: row for row in prompts}
     by_id = {}
@@ -253,22 +262,23 @@ def package(output):
     return archive
 
 
-def generate(root, output, limit=None):
+def generate(root, output, limit=None, input_dir=None):
     import importlib.metadata
     import torch
     from peft import PeftModel
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
     root, output = Path(root), Path(output)
-    prompts, audit = audit_prompts(root)
+    input_dir = Path(input_dir) if input_dir else root / 'data/preferences'
+    prompts, audit = audit_prompts(root, input_dir)
     if not torch.cuda.is_available():
         raise RuntimeError('Для генерации подключите GPU T4 в Colab.')
     output.mkdir(parents=True, exist_ok=True)
-    config_path = root / 'data/preferences/collection_config.json'
+    config_path = input_dir / 'collection_config.json'
     config = json.loads(config_path.read_text(encoding='utf-8'))
     assert config['candidates_per_prompt'] == 2
     adapter = ensure_adapter(root, config)
-    protocol = collection_protocol(root)
+    protocol = collection_protocol(root, input_dir)
     run = {**protocol, 'protocol_sha256': fingerprint(protocol)}
     config_out = output / 'run_config.json'
     if config_out.exists() and json.loads(config_out.read_text(encoding='utf-8')) != run:
@@ -276,7 +286,7 @@ def generate(root, output, limit=None):
     write_json(config_out, run); write_json(output / 'question_audit.json', audit)
     (output / 'inputs').mkdir(exist_ok=True)
     for name in ['prompts.jsonl', 'sources.json', 'collection_config.json']:
-        (output / 'inputs' / name).write_bytes((root / 'data/preferences' / name).read_bytes())
+        (output / 'inputs' / name).write_bytes((input_dir / name).read_bytes())
     path = output / 'candidates.jsonl'
     cached = read_jsonl(path) if path.exists() else []
     allowed = {r['id']: r for r in prompts}
@@ -348,7 +358,7 @@ def generate(root, output, limit=None):
     return prepare_review(root, output)
 
 
-def export_dataset(output, reviews, dataset_dir, reviewer=''):
+def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method='manual_pairwise', judge_config=None):
     output, dataset_dir = Path(output), Path(dataset_dir)
     run = json.loads((output / 'run_config.json').read_text(encoding='utf-8'))
     protocol = {key: run[key] for key in ['collection', 'prompts_sha256', 'sources_sha256',
@@ -363,7 +373,7 @@ def export_dataset(output, reviews, dataset_dir, reviewer=''):
     prompts = {row['id']: row for row in read_jsonl(inputs / 'prompts.jsonl')}
     pairs = read_jsonl(output / 'pairs.jsonl')
     summary = json.loads((output / 'collection_summary.json').read_text(encoding='utf-8'))
-    if len(pairs) != summary['expected_pairs'] or len(pairs) != 100:
+    if len(pairs) != summary['expected_pairs'] or len(pairs) != len(prompts):
         raise ValueError('Complete candidate generation before exporting the dataset')
     if len({p['id'] for p in pairs}) != len(pairs):
         raise ValueError('Duplicate pairs')
@@ -374,6 +384,19 @@ def export_dataset(output, reviews, dataset_dir, reviewer=''):
     labels = read_reviews(reviews)
     if set(labels) != {p['id'] for p in pairs}:
         raise ValueError('Review IDs differ from collected pairs')
+    judgments = {}
+    if annotation_method == 'llm_pairwise':
+        if judge_config is None:
+            raise ValueError('LLM annotation requires --judge-config')
+        judge_config = Path(judge_config)
+        judge = json.loads(judge_config.read_text(encoding='utf-8'))
+        judgment_path = judge_config.parent / judge['judgments_file']
+        if (judge['collection_protocol_sha256'] != run['protocol_sha256']
+                or sha256(judgment_path) != judge['judgments_sha256']):
+            raise ValueError('LLM judgment provenance differs')
+        judgments = {r['id']: r for r in read_jsonl(judgment_path)}
+        if set(judgments) != set(labels):
+            raise ValueError('LLM judgment IDs differ')
     datasets, annotations = {'train': [], 'validation': []}, []
     accepted_ids = {'train': [], 'validation': []}
     groups = {'train': set(), 'validation': set()}
@@ -394,6 +417,9 @@ def export_dataset(output, reviews, dataset_dir, reviewer=''):
         decision = row['decision'].strip()
         if decision not in DECISIONS:
             raise ValueError('Unreviewed pair: ' + pair['id'])
+        if judgments and (judgments[pair['id']]['decision'] != decision
+                          or judgments[pair['id']]['pair_sha256'] != pair['pair_sha256']):
+            raise ValueError('Review differs from recorded LLM judgment: ' + pair['id'])
         if pair['status'] != 'ready' and decision != 'discard':
             raise ValueError('Incomplete, truncated or duplicate pair must be discarded: ' + pair['id'])
         name = row['reviewer'].strip() or reviewer.strip()
@@ -411,7 +437,8 @@ def export_dataset(output, reviews, dataset_dir, reviewer=''):
         annotations.append({'id': pair['id'], 'split': pair['split'], 'decision': decision,
             'reviewer': name, 'comment': row['comment'], 'pair_sha256': pair['pair_sha256'],
             'protocol_sha256': pair['protocol_sha256'], 'status': pair['status'],
-            'decision_origin': 'manual' if pair['status'] == 'ready' else 'automatic_quality_filter'})
+            'decision_origin': ('llm_judge' if judgments else 'manual') if pair['status'] == 'ready' else 'automatic_quality_filter',
+            'confidence': judgments[pair['id']]['confidence'] if judgments else None})
     if not all(datasets.values()):
         raise ValueError('Both train and validation require accepted pairs')
     if groups['train'] & groups['validation']:
@@ -419,12 +446,16 @@ def export_dataset(output, reviews, dataset_dir, reviewer=''):
     for split, rows in datasets.items():
         write_jsonl(dataset_dir / (split + '.jsonl'), rows)
     write_jsonl(dataset_dir / 'annotations.jsonl', annotations)
-    manifest = {'origin': 'manually_ranked_sft_candidates', 'protocol_sha256': run['protocol_sha256'],
+    manifest = {'origin': 'llm_ranked_sft_candidates' if judgments else 'manually_ranked_sft_candidates',
+        'annotation_method': annotation_method, 'protocol_sha256': run['protocol_sha256'],
         'splits': {key: len(rows) for key, rows in datasets.items()},
         'accepted_ids': accepted_ids,
         'decisions': dict(Counter(r['decision'] for r in annotations)),
         'files': {name: sha256(dataset_dir / name) for name in
                   ['train.jsonl', 'validation.jsonl', 'annotations.jsonl']}}
+    if judgments:
+        manifest['judge_config_sha256'] = sha256(judge_config)
+        manifest['judgments_sha256'] = sha256(judgment_path)
     write_json(dataset_dir / 'manifest.json', manifest)
     return manifest
 
@@ -466,9 +497,12 @@ def main():
     parser.add_argument('--reviews', type=Path)
     parser.add_argument('--dataset-dir', type=Path)
     parser.add_argument('--reviewer', default='')
+    parser.add_argument('--annotation-method', choices=['manual_pairwise', 'llm_pairwise'], default='manual_pairwise')
+    parser.add_argument('--judge-config', type=Path)
+    parser.add_argument('--input-dir', type=Path, help='Question and collection configuration directory')
     args = parser.parse_args()
     if args.action == 'audit':
-        _, summary = audit_prompts(args.project_root)
+        _, summary = audit_prompts(args.project_root, args.input_dir)
         if args.output_dir:
             write_json(args.output_dir / 'question_audit.json', summary)
         print(json.dumps({key: value for key, value in summary.items() if key != 'nearest_eval_questions'}, ensure_ascii=False, indent=2))
@@ -478,7 +512,7 @@ def main():
     if args.limit is not None and args.limit < 1:
         parser.error('--limit must be positive')
     if args.action == 'generate':
-        result = generate(args.project_root, args.output_dir, args.limit)
+        result = generate(args.project_root, args.output_dir, args.limit, args.input_dir)
         package(args.output_dir)
     elif args.action == 'review':
         result = prepare_review(args.project_root, args.output_dir)
@@ -486,7 +520,8 @@ def main():
     else:
         if args.reviews is None or args.dataset_dir is None:
             parser.error('--reviews and --dataset-dir are required for export')
-        result = export_dataset(args.output_dir, args.reviews, args.dataset_dir, args.reviewer)
+        result = export_dataset(args.output_dir, args.reviews, args.dataset_dir, args.reviewer,
+                                args.annotation_method, args.judge_config)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

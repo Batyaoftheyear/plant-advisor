@@ -1,0 +1,38 @@
+{
+  "collection": {
+    "seed": 20261206,
+    "model_id": "Qwen/Qwen2.5-3B-Instruct",
+    "base_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "system_prompt": "Ты русскоязычный консультант по домашним растениям.\nДавай конкретные, практически полезные и осторожные рекомендации.\n\nЕсли пользователь спрашивает об уходе, используй разделы в указанном порядке:\nУсловия\nРекомендации\n\nЕсли пользователь описывает симптомы или проблему, используй разделы:\nВозможные причины\nЧто проверить\nЧто делать\n\nКаждый заголовок размещай на отдельной строке, после него пиши содержательный текст.\nНе выдавай предположения за установленный диагноз. Если данных мало, укажи,\nчто необходимо проверить или уточнить. Избегай необоснованных советов.",
+    "adapter": {
+      "archive_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/download/stage1-v3-reproduction/plant_advisor_v3_reproduction_complete.zip",
+      "archive_sha256": "9ed68385ac0b0ac3025c5f78f825354d31117fff6d0479fb1ec6eb471ebc0443",
+      "archive_size": 115469576,
+      "prefix": "results/sft/qwen25_3b_qlora_dataset_v3_recovery/adapter/",
+      "weights_sha256": "0950433bdc891ce4242a70768454949b2f3ce6a0c2417571bf6c47142b65ae7b"
+    },
+    "candidates_per_prompt": 2,
+    "generation": {
+      "do_sample": true,
+      "temperature": 0.8,
+      "top_p": 0.9,
+      "top_k": 50,
+      "num_beams": 1,
+      "max_new_tokens": 512,
+      "repetition_penalty": 1.0
+    },
+    "annotation_method": "manual_pairwise",
+    "split_unit": "scenario_group",
+    "pilot_ids": [
+      "P001",
+      "P051",
+      "P041",
+      "P091"
+    ]
+  },
+  "prompts_sha256": "1340214616a55053bbe734ff23b1eaa59bf7a97ab53ce25cd339444efa5f654f",
+  "sources_sha256": "1fcd4912bdf678d63cb046e2bb7ea3716763bd57d3f9e90603a97a3251d64dc5",
+  "collector_sha256": "10bef1c53dcb4a67315eff5ee09998e7c0a9bc5fa41fda262d957a849a569918",
+  "source_commit": "32c895adf57f7add8e53d68b9f891abc62da7935",
+  "protocol_sha256": "a2b57a0b73e30d9ba2ebee17314b1d3d81ba2d8e52636722c9eb7a8648b12c9f"
+}
