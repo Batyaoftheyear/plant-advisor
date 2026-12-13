@@ -1,0 +1,9 @@
+{
+  "generated_candidates": 489,
+  "complete_pairs": 244,
+  "pair_statuses": {
+    "ready": 244
+  },
+  "expected_pairs": 400,
+  "protocol_sha256": "81923f974557c689118fe5afb36dc488351fba99d31cee99b0ef787ae5dbe8c0"
+}

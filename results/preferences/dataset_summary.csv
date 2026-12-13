@@ -1,0 +1,3 @@
+﻿cohort,completed_pairs,accepted,discarded,train,validation
+initial,100,50,50,36,14
+additional,244,127,117,105,22

@@ -358,7 +358,8 @@ def generate(root, output, limit=None, input_dir=None):
     return prepare_review(root, output)
 
 
-def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method='manual_pairwise', judge_config=None):
+def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method='manual_pairwise', judge_config=None,
+                   allow_partial=False):
     output, dataset_dir = Path(output), Path(dataset_dir)
     run = json.loads((output / 'run_config.json').read_text(encoding='utf-8'))
     protocol = {key: run[key] for key in ['collection', 'prompts_sha256', 'sources_sha256',
@@ -373,7 +374,9 @@ def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method=
     prompts = {row['id']: row for row in read_jsonl(inputs / 'prompts.jsonl')}
     pairs = read_jsonl(output / 'pairs.jsonl')
     summary = json.loads((output / 'collection_summary.json').read_text(encoding='utf-8'))
-    if len(pairs) != summary['expected_pairs'] or len(pairs) != len(prompts):
+    if summary['expected_pairs'] != len(prompts) or len(pairs) != summary['complete_pairs']:
+        raise ValueError('Collection summary differs from saved pairs')
+    if not allow_partial and len(pairs) != len(prompts):
         raise ValueError('Complete candidate generation before exporting the dataset')
     if len({p['id'] for p in pairs}) != len(pairs):
         raise ValueError('Duplicate pairs')
@@ -381,6 +384,14 @@ def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method=
     by_slot = {(row['id'], row['slot']): row for row in candidates}
     if len(by_slot) != len(candidates):
         raise ValueError('Duplicate candidate records')
+    complete_ids = {item_id for item_id in prompts if all((item_id, s) in by_slot for s in (0, 1))}
+    if complete_ids != {p['id'] for p in pairs} or len(candidates) != summary['generated_candidates']:
+        raise ValueError('Pairs do not cover exactly the completed SFT candidates')
+    for candidate in candidates:
+        if (candidate['id'] not in prompts or candidate['slot'] not in (0, 1)
+                or candidate['protocol_sha256'] != run['protocol_sha256']
+                or candidate['question'] != prompts[candidate['id']]['question']):
+            raise ValueError('Candidate differs from the collection protocol')
     labels = read_reviews(reviews)
     if set(labels) != {p['id'] for p in pairs}:
         raise ValueError('Review IDs differ from collected pairs')
@@ -456,7 +467,138 @@ def export_dataset(output, reviews, dataset_dir, reviewer='', annotation_method=
     if judgments:
         manifest['judge_config_sha256'] = sha256(judge_config)
         manifest['judgments_sha256'] = sha256(judgment_path)
+    if allow_partial:
+        seen = {r['id'] for r in candidates}
+        manifest['collection_coverage'] = {
+            'expected_questions': len(prompts), 'complete_pairs': len(pairs),
+            'generated_candidates': len(candidates), 'incomplete_ids': sorted(seen - complete_ids),
+            'not_generated_ids': sorted(set(prompts) - seen),
+            'selection': 'all_completed_pairs_in_received_collection',
+        }
     write_json(dataset_dir / 'manifest.json', manifest)
+    return manifest
+
+
+def assemble_sources(root, sources):
+    """Validate cohort exports against original candidates and combine accepted pairs."""
+    root = Path(root)
+    datasets, ids = {'train': [], 'validation': []}, {'train': [], 'validation': []}
+    annotations, metadata, checked_sources = [], {}, []
+    groups = {'train': set(), 'validation': set()}
+    questions = set()
+    test = {normalize(r['question']) for r in read_jsonl(root / 'data/eval_questions.jsonl')}
+    shared = None
+    for spec in sources:
+        folder = root / spec['dataset_dir']
+        manifest_path = folder / 'manifest.json'
+        digest = sha256(manifest_path)
+        if spec.get('manifest_sha256', digest) != digest:
+            raise ValueError('Source manifest checksum differs: ' + spec['dataset_dir'])
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+        for name, value in manifest['files'].items():
+            if sha256(folder / name) != value:
+                raise ValueError('Source dataset checksum differs: ' + name)
+        judge_path = root / spec['judge_config']
+        judge = json.loads(judge_path.read_text(encoding='utf-8'))
+        judgment_path = judge_path.parent / judge['judgments_file']
+        if (sha256(judge_path) != manifest['judge_config_sha256']
+                or sha256(judgment_path) != manifest['judgments_sha256']
+                or sha256(judgment_path) != judge['judgments_sha256']):
+            raise ValueError('Source LLM annotation checksum differs')
+        collection_dir = root / spec['collection_dir']
+        run = json.loads((collection_dir / 'run_config.json').read_text(encoding='utf-8'))
+        if (fingerprint({k: v for k, v in run.items() if k != 'protocol_sha256'}) != run['protocol_sha256']
+                or run['protocol_sha256'] != manifest['protocol_sha256']
+                or run['protocol_sha256'] != judge['collection_protocol_sha256']):
+            raise ValueError('Source collection protocol differs')
+        collection = run['collection']
+        inputs = collection_dir / 'inputs'
+        original_prompts = {r['id']: r for r in read_jsonl(inputs / 'prompts.jsonl')}
+        if (sha256(inputs / 'prompts.jsonl') != run['prompts_sha256']
+                or sha256(inputs / 'sources.json') != run['sources_sha256']
+                or json.loads((inputs / 'collection_config.json').read_text(encoding='utf-8')) != collection):
+            raise ValueError('Source collection inputs differ')
+        identity = {k: collection[k] for k in ['model_id', 'base_revision', 'system_prompt', 'adapter', 'generation']}
+        if shared is None:
+            shared = identity
+        elif identity != shared:
+            raise ValueError('Cohorts use different SFT models or generation settings')
+        pairs = read_jsonl(collection_dir / 'pairs.jsonl')
+        labels = read_jsonl(folder / 'annotations.jsonl')
+        judgments = read_jsonl(judgment_path)
+        maps = [{r['id']: r for r in rows} for rows in [pairs, labels, judgments]]
+        if (any(len(m) != len(rows) for m, rows in zip(maps, [pairs, labels, judgments]))
+                or not (set(maps[0]) == set(maps[1]) == set(maps[2]))):
+            raise ValueError('Source annotation IDs differ')
+        by_pair, by_label, by_judgment = maps
+        candidates = read_jsonl(collection_dir / 'candidates.jsonl')
+        by_slot = {(r['id'], r['slot']): r for r in candidates}
+        if len(by_slot) != len(candidates):
+            raise ValueError('Duplicate source candidates')
+        for pair in pairs:
+            item_id = pair['id']
+            if item_id in metadata or pair_digest(pair) != pair['pair_sha256']:
+                raise ValueError('Duplicate ID or modified source pair: ' + item_id)
+            label, judgment = by_label[item_id], by_judgment[item_id]
+            if (any(pair[k] != original_prompts[item_id][k] for k in ['question', 'task', 'split', 'scenario_group'])
+                    or pair['protocol_sha256'] != run['protocol_sha256']
+                    or label['pair_sha256'] != pair['pair_sha256']
+                    or judgment['pair_sha256'] != pair['pair_sha256']
+                    or label['decision'] != judgment['decision']
+                    or label['comment'] != judgment['reason']
+                    or label['protocol_sha256'] != run['protocol_sha256']):
+                raise ValueError('Source judgment does not match pair: ' + item_id)
+            for side in ['a', 'b']:
+                original = by_slot[item_id, pair['candidate_' + side + '_slot']]
+                if (original['answer'] != pair['answer_' + side]
+                        or original['question'] != pair['question']
+                        or original['protocol_sha256'] != run['protocol_sha256']):
+                    raise ValueError('Source answer was edited: ' + item_id)
+            metadata[item_id] = pair
+        for split in ['train', 'validation']:
+            rows = read_jsonl(folder / (split + '.jsonl'))
+            accepted = manifest['accepted_ids'][split]
+            expected_ids = {r['id'] for r in labels if r['split'] == split and r['decision'] in {'A', 'B'}}
+            if len(rows) != len(accepted) or len(set(accepted)) != len(accepted) or set(accepted) != expected_ids:
+                raise ValueError('Source accepted ID set differs')
+            for row, item_id in zip(rows, accepted):
+                pair, label = by_pair[item_id], by_label[item_id]
+                if pair['status'] != 'ready' or pair['split'] != split:
+                    raise ValueError('Invalid accepted source pair')
+                chosen, rejected = ('a', 'b') if label['decision'] == 'A' else ('b', 'a')
+                expected = {'prompt': [{'role': 'system', 'content': collection['system_prompt']},
+                                       {'role': 'user', 'content': pair['question']}],
+                            'chosen': [{'role': 'assistant', 'content': pair['answer_' + chosen]}],
+                            'rejected': [{'role': 'assistant', 'content': pair['answer_' + rejected]}]}
+                question = normalize(pair['question'])
+                if row != expected or question in questions or question in test:
+                    raise ValueError('Modified preference or duplicate/test question: ' + item_id)
+                questions.add(question)
+                groups[split].add(pair['scenario_group'])
+                datasets[split].append(row)
+                ids[split].append(item_id)
+        annotations.extend(labels)
+        checked_sources.append({**spec, 'manifest_sha256': digest})
+    if groups['train'] & groups['validation'] or not all(datasets.values()):
+        raise ValueError('Scenario overlap or empty merged split')
+    return datasets, annotations, ids, metadata, checked_sources
+
+
+def merge_datasets(root, destination, sources):
+    destination = Path(destination)
+    datasets, annotations, ids, metadata, checked = assemble_sources(root, sources)
+    for split, rows in datasets.items():
+        write_jsonl(destination / (split + '.jsonl'), rows)
+    write_jsonl(destination / 'annotations.jsonl', annotations)
+    manifest = {
+        'origin': 'llm_ranked_sft_candidates', 'annotation_method': 'llm_pairwise',
+        'selection': 'all_accepted_pairs', 'sources': checked,
+        'splits': {s: len(r) for s, r in datasets.items()}, 'accepted_ids': ids,
+        'tasks': {s: dict(Counter(metadata[i]['task'] for i in items)) for s, items in ids.items()},
+        'decisions': dict(Counter(r['decision'] for r in annotations)),
+        'files': {n: sha256(destination / n) for n in ['train.jsonl', 'validation.jsonl', 'annotations.jsonl']},
+    }
+    write_json(destination / 'manifest.json', manifest)
     return manifest
 
 
@@ -490,7 +632,7 @@ el('download').onclick=()=>{save();const name=el('reviewer').value.trim();if(row
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['audit', 'generate', 'review', 'export'])
+    parser.add_argument('action', choices=['audit', 'generate', 'review', 'export', 'merge'])
     parser.add_argument('--project-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--limit', type=int)
@@ -500,7 +642,14 @@ def main():
     parser.add_argument('--annotation-method', choices=['manual_pairwise', 'llm_pairwise'], default='manual_pairwise')
     parser.add_argument('--judge-config', type=Path)
     parser.add_argument('--input-dir', type=Path, help='Question and collection configuration directory')
+    parser.add_argument('--allow-partial', action='store_true', help='Export only completed pairs from an interrupted collection')
     args = parser.parse_args()
+    if args.action == 'merge':
+        if args.dataset_dir is None:
+            parser.error('--dataset-dir is required')
+        sources = json.loads((args.dataset_dir / 'manifest.json').read_text(encoding='utf-8'))['sources']
+        print(json.dumps(merge_datasets(args.project_root, args.dataset_dir, sources), ensure_ascii=False, indent=2))
+        return
     if args.action == 'audit':
         _, summary = audit_prompts(args.project_root, args.input_dir)
         if args.output_dir:
@@ -521,7 +670,7 @@ def main():
         if args.reviews is None or args.dataset_dir is None:
             parser.error('--reviews and --dataset-dir are required for export')
         result = export_dataset(args.output_dir, args.reviews, args.dataset_dir, args.reviewer,
-                                args.annotation_method, args.judge_config)
+                                args.annotation_method, args.judge_config, args.allow_partial)
     print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

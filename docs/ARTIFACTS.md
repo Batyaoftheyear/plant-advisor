@@ -6,7 +6,7 @@
 | Исходная модель и модель-судья | [ноутбук 01](../notebooks/01_baseline_and_judge.ipynb) |
 | Подготовка данных | [ноутбук 02](../notebooks/02_dataset.ipynb), [сборщик](../scripts/build_sft_v3.py), [карточка датасета](../DATASET_CARD.md) |
 | Обучение и итоговое сравнение | [ноутбук 03](../notebooks/03_training_and_evaluation.ipynb) |
-| Preference-данные | [50 отобранных пар, исходные вопросы и протокол](../data/preferences/), [ответы и решения](../results/preferences/) |
+| Preference-данные | [177 отобранных пар, исходные вопросы и протокол](../data/preferences/), [ответы и решения](../results/preferences/) |
 | Расширение preference-датасета | [ноутбук 04](../notebooks/04_preference_dataset.ipynb), [400 дополнительных вопросов](../data/preferences/additional/) |
 | Обучение DPO | [ноутбук 05](../notebooks/05_dpo_and_evaluation.ipynb), [скрипт обучения и оценки](../scripts/run_dpo.py); GPU-запуск ещё не выполнен |
 | Контрольные вопросы | [eval_questions.jsonl](../data/eval_questions.jsonl) |

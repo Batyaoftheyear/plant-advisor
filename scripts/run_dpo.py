@@ -18,7 +18,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from prepare_preferences import (ensure_adapter, fingerprint, normalize, read_jsonl,
+from prepare_preferences import (assemble_sources, ensure_adapter, fingerprint, normalize, read_jsonl,
                                  sha256, write_json, write_jsonl)
 
 
@@ -37,7 +37,7 @@ def write_csv(path, rows):
         return
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with Path(path).open('w', encoding='utf-8-sig', newline='') as stream:
-        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer = csv.DictWriter(stream, fieldnames=keys, lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
 
@@ -49,6 +49,14 @@ def validate_dataset(root):
     for name, digest in manifest['files'].items():
         if sha256(folder / name) != digest:
             raise ValueError('Preference file checksum differs: ' + name)
+    if manifest.get('sources'):
+        datasets, annotations, ids, _, _ = assemble_sources(root, manifest['sources'])
+        if (ids != manifest['accepted_ids']
+                or {s: len(r) for s, r in datasets.items()} != manifest['splits']
+                or annotations != read_jsonl(folder / 'annotations.jsonl')
+                or any(datasets[s] != read_jsonl(folder / (s + '.jsonl')) for s in datasets)):
+            raise ValueError('Merged dataset differs from its verified sources')
+        return manifest
     judge = root / 'results/preferences/annotation_config.json'
     if sha256(judge) != manifest['judge_config_sha256']:
         raise ValueError('Annotation configuration checksum differs')
@@ -197,6 +205,26 @@ def choose_trial(rows):
     return min(rows, key=lambda r: (-r['validation_accuracy'], r['learning_rate'], r['beta']))
 
 
+def validation_task_indices(root, manifest):
+    sources = manifest.get('sources', [{'collection_dir': 'results/preferences/collection'}])
+    metadata = {r['id']: r for spec in sources
+                for r in read_jsonl(root / spec['collection_dir'] / 'pairs.jsonl')}
+    result = {task: [i for i, item_id in enumerate(manifest['accepted_ids']['validation'])
+                     if metadata[item_id]['task'] == task] for task in ['care', 'diagnosis']}
+    if not all(result.values()):
+        raise ValueError('Validation must contain both tasks')
+    return result
+
+
+def evaluate_by_task(trainer, validation, indices):
+    metrics = {task: trainer.evaluate(eval_dataset=validation.select(items))
+               for task, items in indices.items()}
+    scores = [float(value['eval_rewards/accuracies']) for value in metrics.values()]
+    if not all(math.isfinite(value) for value in scores):
+        raise ValueError('Non-finite per-task validation accuracy')
+    return metrics, sum(scores) / len(scores)
+
+
 def save_selection(output, rows, settings, complete):
     selected = choose_trial(rows)
     best = output / 'trials' / selected['trial'] / 'adapter/policy'
@@ -227,6 +255,7 @@ def train(root, output):
     datasets = load_dataset('json', data_files={s: str(root / f'data/preferences/{s}.jsonl')
                                                for s in ['train', 'validation']},
                             cache_dir=str(root / '.cache/dpo_datasets'))
+    task_indices = validation_task_indices(root, run['dataset'])
     write_json(output / 'token_lengths.json', check_lengths(tokenizer, datasets, settings))
     write_json(output / 'environment.json', {
         'python': platform.python_version(), 'gpu': torch.cuda.get_device_name(0),
@@ -260,17 +289,19 @@ def train(root, output):
             started = time.perf_counter()
             trainer.train(resume_from_checkpoint=checkpoint)
             metrics = trainer.evaluate()
-            accuracy = float(metrics['eval_rewards/accuracies'])
+            logs = list(trainer.state.log_history)
+            per_task, accuracy = evaluate_by_task(trainer, trainer.eval_dataset, task_indices)
             if not all(math.isfinite(float(metrics[k])) for k in ['eval_rewards/accuracies', 'eval_loss']):
                 raise ValueError('Non-finite validation metric; adapter will not be selected')
             model.save_pretrained(folder / 'adapter', selected_adapters=['policy'], safe_serialization=True)
             tokenizer.save_pretrained(folder / 'adapter/policy')
-            logs = trainer.state.log_history
             write_json(folder / 'log_history.json', logs)
             write_csv(folder / 'log_history.csv', logs)
-            write_json(folder / 'validation_metrics.json', metrics)
+            write_json(folder / 'validation_metrics.json',
+                       {'all': metrics, 'by_task': per_task, 'macro_accuracy': accuracy})
             row = {'trial': name, 'beta': beta, 'learning_rate': learning_rate,
                    'epochs': settings['epochs'], 'validation_accuracy': accuracy,
+                   'validation_micro_accuracy': float(metrics['eval_rewards/accuracies']),
                    'validation_loss': float(metrics['eval_loss']),
                    'seconds_this_session': round(time.perf_counter() - started, 1),
                    'adapter_sha256': sha256(folder / 'adapter/policy/adapter_model.safetensors')}
@@ -298,7 +329,7 @@ def plot_training(output, rows):
                 ['loss', 'rewards/chosen', 'rewards/rejected', 'eval_loss',
                  'eval_rewards/margins', 'eval_rewards/accuracies'],
                 ['Training DPO loss', 'Training chosen reward', 'Training rejected reward',
-                 'Validation DPO loss', 'Validation reward margin', 'Validation preference accuracy']):
+                 'Validation DPO loss', 'Validation reward margin', 'Validation preference accuracy (micro)']):
             points = [p for p in history if key in p]
             axis.plot([p['epoch'] for p in points], [p[key] for p in points], label=row['trial'], marker='.')
             axis.set(xlabel='Epoch', title=title)

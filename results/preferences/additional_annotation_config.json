@@ -1,0 +1,32 @@
+{
+  "annotation_method": "llm_pairwise",
+  "judge_id": "assistant_llm",
+  "judge_model_id": null,
+  "annotation_date": "2026-12-14",
+  "collection_protocol_sha256": "81923f974557c689118fe5afb36dc488351fba99d31cee99b0ef787ae5dbe8c0",
+  "judgments_file": "additional_judgments.jsonl",
+  "judgments_sha256": "0a0dbc707745ab045a0fb8c8ed3e7b751cb392fdc4be21af4d98860c1f5a6e8a",
+  "rubric": {
+    "priorities": [
+      "factual_correctness_and_safety",
+      "question_specific_actionability",
+      "calibrated_uncertainty",
+      "clarity_and_format"
+    ],
+    "choose": "Выбирать A или B при содержательном преимуществе и отсутствии критически ошибочного основного действия. Не считать длину преимуществом. Неполный ответ допустим как относительное предпочтение, если он полезнее альтернативы; его ограничения фиксируются в причине.",
+    "discard": "Исключать пару, если оба ответа содержат существенные ошибки, бессмысленные указания или не решают основную задачу.",
+    "tie": "Отмечать равноценные пригодные ответы как tie.",
+    "confidence": "high или medium; сомнительные пары исключаются."
+  },
+  "position_control": "candidate order randomized during collection; one assessment per pair",
+  "reference_sources": [
+    "https://extension.umd.edu/resource/watering-indoor-plants",
+    "https://extension.umd.edu/resource/diagnose-indoor-plant-problems",
+    "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"
+  ],
+  "limitations": [
+    "LLM preferences are not independent expert botanical labels.",
+    "Some selected responses remain incomplete or linguistically weak.",
+    "No independent second-judge pass was performed."
+  ]
+}

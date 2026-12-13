@@ -1,0 +1,55 @@
+{
+  "dataset_manifest_sha256": "3bd82c09e888bd319597c52b4290173fa2d4ae8a8652721619b006efae7091c3",
+  "cohorts": [
+    {
+      "cohort": "initial",
+      "completed_pairs": 100,
+      "accepted": 50,
+      "discarded": 50,
+      "train": 36,
+      "validation": 14
+    },
+    {
+      "cohort": "additional",
+      "completed_pairs": 244,
+      "accepted": 127,
+      "discarded": 117,
+      "train": 105,
+      "validation": 22
+    }
+  ],
+  "original_candidates": 689,
+  "completed_pairs": 344,
+  "accepted_pairs": 177,
+  "splits": {
+    "train": 141,
+    "validation": 36
+  },
+  "tasks": {
+    "train": {
+      "care": 106,
+      "diagnosis": 35
+    },
+    "validation": {
+      "care": 28,
+      "diagnosis": 8
+    }
+  },
+  "decisions": {
+    "discard": 167,
+    "A": 94,
+    "B": 83
+  },
+  "accepted_confidence": {
+    "medium": 144,
+    "high": 33
+  },
+  "mean_chosen_tokens": 159.4406779661017,
+  "mean_rejected_tokens": 159.3728813559322,
+  "limitations": [
+    "Interrupted sequential collection overrepresents care questions.",
+    "Validation contains only 8 diagnosis pairs.",
+    "Preference labels are relative LLM judgments, not botanical expert verification.",
+    "No DPO GPU training or model comparison has been executed yet."
+  ]
+}
