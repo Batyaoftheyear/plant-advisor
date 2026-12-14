@@ -1,0 +1,17 @@
+{
+  "archive_name": "plant_advisor_dpo_fourth_trial.zip",
+  "archive_bytes": 116076329,
+  "archive_sha256": "93b268c226fbd7d7beb94a07d08bbcd0f09e11c6d22a7a6beb4d923d58e9ba7e",
+  "archive_manifest_sha256": "9c5e2ddfbe7a7665ea27cd4892b7492149f1455e56641a41d824ddfffeee025b",
+  "verified_member_count": 76,
+  "training_source_commit": "190c04d3893c226662b44c9d634a47f7305b6195",
+  "completed_trials": 1,
+  "optimizer_steps": 54,
+  "epochs": 3,
+  "adapter_sha256": "04b67ffb729b57d7e86778186170d28667c568b5dad27978b8bc12ff690a8845",
+  "tensor_count": 504,
+  "parameter_count": 29933568,
+  "all_weights_finite": true,
+  "same_data_and_effective_training_settings_as_original": true,
+  "optimizer_checkpoints_in_archive": false
+}

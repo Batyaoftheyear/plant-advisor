@@ -1,0 +1,81 @@
+{
+  "selection_finalized": true,
+  "sweep_complete": true,
+  "test_used_for_selection": false,
+  "selection_rule": "final_validation_macro_reward_accuracy_then_lower_lr_then_lower_beta",
+  "dataset_manifest_sha256": "3bd82c09e888bd319597c52b4290173fa2d4ae8a8652721619b006efae7091c3",
+  "planned_trials": [
+    "beta0.1_lr5e-06",
+    "beta0.1_lr1e-05",
+    "beta0.2_lr5e-06",
+    "beta0.2_lr1e-05"
+  ],
+  "completed_trials": [
+    "beta0.1_lr1e-05",
+    "beta0.1_lr5e-06",
+    "beta0.2_lr5e-06",
+    "beta0.2_lr1e-05"
+  ],
+  "excluded_trials": [],
+  "training_protocol_sha256": "f57617369cfd1109f951593b91880f63ac3c08eaa1bee8da210333b515df367b",
+  "selected_records_dir": "results/dpo/fourth_trial",
+  "selected": {
+    "trial": "beta0.2_lr1e-05",
+    "beta": 0.2,
+    "learning_rate": 1e-05,
+    "epochs": 3,
+    "validation_accuracy": 0.6607142984867096,
+    "validation_micro_accuracy": 0.6111111044883728,
+    "validation_loss": 0.6448559165000916,
+    "seconds_this_session": 1132.9,
+    "adapter_sha256": "04b67ffb729b57d7e86778186170d28667c568b5dad27978b8bc12ff690a8845"
+  },
+  "runs": [
+    {
+      "records_dir": "results/dpo/preference_alignment",
+      "training_protocol_sha256": "95970c6646f1700aba5d50f72ae64a777d7c73bc3151ecbd54cb599081c2f32f",
+      "archive_sha256": "4d8b1f3da614ce128c7ebb2dda7535d2759101b8137d1ff1cb935c2f50c40417",
+      "files": {
+        "run_config.json": "93fc924670bd640058c39241486d809f6dce73142c24aa3f8fdaf90904fed52f",
+        "selection.json": "cc25a7578834b12020c07f1abedfd825ad183395520cdb034b083c7ba11d244d",
+        "environment.json": "d005fb68745eb873164f9edc61d0d34c0c307d78e0ad6e07ec828f9c3c38c572",
+        "token_lengths.json": "eaa161284cc6f8aab03884264ce251bf01c0a405b136af5c4c412e7560e11c6a",
+        "trials/beta0.1_lr1e-05/completed.json": "af57fef5ee87006f59a2f401848fe614a315467fa4cf56bb480adf5dfa8eca0f",
+        "trials/beta0.1_lr1e-05/log_history.csv": "6d8fb3fd6cb7ef42b5ba4de16f7f5e8a076de3621d948312a2aa50672d5ed954",
+        "trials/beta0.1_lr1e-05/log_history.json": "88b97c07bfd9a0d5abdbd59ccbacad99843d3c962761ae7a0b4ce3779086d101",
+        "trials/beta0.1_lr1e-05/validation_metrics.json": "862a7a393d77f8c2e5d78287383b90582c410878dd35830cac09134f9db8228b",
+        "trials/beta0.1_lr5e-06/completed.json": "f25f22fe3a2fa303c040ca6bbb702a9ac1f276a48d1cb72879f93f7864db0b83",
+        "trials/beta0.1_lr5e-06/log_history.csv": "0213b1e6723e81258852bc84436d3355cb575b3af6d71309d66a05e8f85d9e11",
+        "trials/beta0.1_lr5e-06/log_history.json": "7c2dbdb8fc1afa5144bd059ba9be3484646d2b251ee026f70d99c024870fa6fe",
+        "trials/beta0.1_lr5e-06/validation_metrics.json": "def615d8d2233dc8fbeb8958da6d078fa16c2f73036573dc898f347c0e5aa14e",
+        "trials/beta0.2_lr5e-06/completed.json": "c800e46d8bc2e9423fd922b53eb9dd61e452eb7bb23a41c781f168d7a1e65d79",
+        "trials/beta0.2_lr5e-06/log_history.csv": "c0bcfd3378fd998b4cef26223ffd0bceb613e60f567c1ddbb012a5d28191635c",
+        "trials/beta0.2_lr5e-06/log_history.json": "3979105f99937922759eb94e77f2390d2753669de541adbd87526831ae7e3ffa",
+        "trials/beta0.2_lr5e-06/validation_metrics.json": "4602084b334abd00da7790ccd60b9f1dca29f49171feef5cb6a713d56f615d3a"
+      }
+    },
+    {
+      "records_dir": "results/dpo/fourth_trial",
+      "training_protocol_sha256": "f57617369cfd1109f951593b91880f63ac3c08eaa1bee8da210333b515df367b",
+      "archive_sha256": "93b268c226fbd7d7beb94a07d08bbcd0f09e11c6d22a7a6beb4d923d58e9ba7e",
+      "files": {
+        "run_config.json": "625977d53f5424f6b3032bbcfceb7c12be1d76c204bdf6114db3db6907ef230b",
+        "selection.json": "4c0694c7cf12012030697ee678992fd4587d89e9b91288a6736ed39ad8a755be",
+        "environment.json": "d005fb68745eb873164f9edc61d0d34c0c307d78e0ad6e07ec828f9c3c38c572",
+        "token_lengths.json": "eaa161284cc6f8aab03884264ce251bf01c0a405b136af5c4c412e7560e11c6a",
+        "trials/beta0.2_lr1e-05/completed.json": "1183ec53c3f929d11601fbe87865b532974122a09c7336a67bb6159a36749ac1",
+        "trials/beta0.2_lr1e-05/log_history.csv": "92d6a3b46c16ce9821b7539e224929a397cabe5f77c30866f001610425a4d4da",
+        "trials/beta0.2_lr1e-05/log_history.json": "45aa219f693eeaf43256adba967176593d4a3bfdcf17a8398c4846dacc6e0b19",
+        "trials/beta0.2_lr1e-05/validation_metrics.json": "53830ac646a7accc09f58e89bf2695eaf528ae14c071f9e9c09658e1073fbb10",
+        "trial_scope.json": "d6a9fdab87e2bc805065dcc5c7665fc27902b0f7d2ac2317b061f89dd8ebc678",
+        "training_config_snapshot.json": "8b5c48169de18469411efa42dd6ba388ee01e55377a84969d8ede6377a5cdf37"
+      }
+    }
+  ],
+  "notes": [
+    "The fourth trial was trained separately from the same SFT initialization after a compute quota interruption.",
+    "All four trials use the same data, seed, trainer implementation, epochs and validation selection rule.",
+    "Macro accuracy balances care and diagnosis; micro accuracy is also reported.",
+    "The original three-trial selection and single-trial completion records are preserved unchanged."
+  ]
+}

@@ -489,6 +489,67 @@ def summarize_comparison(questions, sft, dpo, raw):
     return comparisons, summaries
 
 
+def verify_sweep_selection(root, decision):
+    """Verify a completed parameter grid assembled from separate recorded runs."""
+    root = Path(root)
+    if (not decision['selection_finalized'] or not decision['sweep_complete']
+            or decision['test_used_for_selection'] or decision['excluded_trials']):
+        raise ValueError('The combined sweep is not finalized independently of the test')
+    runs, rows, owners = [], [], {}
+    for source in decision['runs']:
+        relative = PurePosixPath(source['records_dir'])
+        if relative.is_absolute() or '..' in relative.parts or relative.parts[:2] != ('results', 'dpo'):
+            raise ValueError('Invalid sweep records directory')
+        folder = root / relative.as_posix()
+        for name, digest in source['files'].items():
+            path = PurePosixPath(name)
+            if path.is_absolute() or '..' in path.parts or '\\' in name or sha256(folder / name) != digest:
+                raise ValueError('Combined sweep record differs: ' + name)
+        run = load_json(folder / 'run_config.json')
+        if (fingerprint({k: v for k, v in run.items() if k != 'protocol_sha256'}) != run['protocol_sha256']
+                or run['protocol_sha256'] != source['training_protocol_sha256']
+                or run['files']['data/preferences/manifest.json'] != decision['dataset_manifest_sha256']
+                or run['dataset'] != validate_dataset(root)):
+            raise ValueError('Combined sweep training provenance differs')
+        if runs:
+            baseline = runs[0]
+            if (run['source_commit'] != baseline['source_commit'] or run['collection'] != baseline['collection']
+                    or {k: v for k, v in run['dpo'].items() if k not in {'betas', 'learning_rates'}}
+                    != {k: v for k, v in baseline['dpo'].items() if k not in {'betas', 'learning_rates'}}
+                    or {k: v for k, v in run['files'].items() if k != 'data/preferences/dpo_config.json'}
+                    != {k: v for k, v in baseline['files'].items() if k != 'data/preferences/dpo_config.json'}):
+                raise ValueError('Combined trials use different effective training settings')
+        runs.append(run)
+        for completed in sorted((folder / 'trials').glob('*/completed.json')):
+            row = load_json(completed)
+            required = [completed, completed.parent / 'validation_metrics.json', completed.parent / 'log_history.json']
+            if any(p.relative_to(folder).as_posix() not in source['files'] for p in required):
+                raise ValueError('Combined sweep omits required trial provenance')
+            metrics = load_json(completed.parent / 'validation_metrics.json')
+            macro = sum(float(metrics['by_task'][task]['eval_rewards/accuracies'])
+                        for task in ['care', 'diagnosis']) / 2
+            history = load_json(completed.parent / 'log_history.json')
+            if (row['trial'] != f"beta{row['beta']:g}_lr{row['learning_rate']:g}"
+                    or row['trial'] in owners or row['beta'] not in run['dpo']['betas']
+                    or row['learning_rate'] not in run['dpo']['learning_rates']
+                    or row['epochs'] != run['dpo']['epochs']
+                    or abs(macro - row['validation_accuracy']) > 1e-8
+                    or abs(float(metrics['all']['eval_rewards/accuracies']) - row['validation_micro_accuracy']) > 1e-8
+                    or max(p.get('epoch', 0) for p in history) != row['epochs']):
+                raise ValueError('Combined sweep has inconsistent or duplicate trial metrics')
+            owners[row['trial']] = source
+            rows.append(row)
+    best = choose_trial(rows)
+    planned = {f'beta{b:g}_lr{lr:g}' for b in runs[0]['dpo']['betas'] for lr in runs[0]['dpo']['learning_rates']}
+    if (set(owners) != planned or set(decision['planned_trials']) != planned
+            or set(decision['completed_trials']) != planned or decision['selected'] != best
+            or decision['selected_records_dir'] != owners[best['trial']]['records_dir']
+            or decision['training_protocol_sha256'] != owners[best['trial']]['training_protocol_sha256']
+            or decision['selection_rule'] != runs[0]['dpo']['selection']):
+        raise ValueError('Combined selection is not the best completed validation trial')
+    return best
+
+
 def read_training_run(root, output):
     """Verify a saved training run without changing its original configuration."""
     root, output = Path(root), Path(output)
@@ -504,6 +565,11 @@ def read_training_run(root, output):
         if relative.startswith('scripts/'):
             original = subprocess.check_output(['git', 'show', run['source_commit'] + ':' + relative], cwd=root)
             actual = hashlib.sha256(original).hexdigest()
+        elif relative == 'data/preferences/dpo_config.json' and (output / 'training_config_snapshot.json').exists():
+            snapshot = output / 'training_config_snapshot.json'
+            if load_json(snapshot) != run['dpo']:
+                raise ValueError('Archived training configuration differs from the run')
+            actual = sha256(snapshot)
         else:
             actual = sha256(root / relative)
         if actual != expected:
@@ -538,6 +604,18 @@ def read_training_run(root, output):
                 or decision['selection_rule'] != run['dpo']['selection']
                 or decision['stop_reason'] != 'compute_quota_exhausted'):
             raise ValueError('Incomplete sweep has no valid recorded final selection')
+    if (output / 'trial_scope.json').exists():
+        scope = load_json(output / 'trial_scope.json')
+        decision = load_json(output / 'sweep_decision.json')
+        global_best = verify_sweep_selection(root, decision)
+        if (scope['mode'] != 'single_remaining_trial' or scope['test_evaluation_enabled']
+                or scope['training_source_commit'] != run['source_commit']
+                or scope['original_training_protocol_sha256'] != decision['runs'][0]['training_protocol_sha256']
+                or set(scope['planned_trials']) != planned
+                or set(scope['full_sweep_planned_trials']) != set(decision['planned_trials'])
+                or scope['dataset_manifest_sha256'] != decision['dataset_manifest_sha256']
+                or best != global_best or run['protocol_sha256'] != decision['training_protocol_sha256']):
+            raise ValueError('Single-trial adapter was not selected from the complete combined sweep')
     return run
 
 
@@ -582,11 +660,20 @@ def restore_training_bundle(root, output):
                 continue
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(data)
-    decision = root / 'results/dpo/preference_alignment/selection_decision.json'
-    destination = output / 'selection_decision.json'
-    if destination.exists() and destination.read_bytes() != decision.read_bytes():
-        raise ValueError('Existing final selection decision differs')
-    destination.write_bytes(decision.read_bytes())
+        snapshot_data = bundle.read('project/data/preferences/dpo_config.json')
+    attachments = {'training_config_snapshot.json': snapshot_data}
+    if not load_json(output / 'selection.json')['sweep_complete']:
+        attachments['selection_decision.json'] = (root / 'results/dpo/preference_alignment/selection_decision.json').read_bytes()
+    if spec.get('sweep_decision_path'):
+        decision = root / spec['sweep_decision_path']
+        if sha256(decision) != spec['sweep_decision_sha256']:
+            raise ValueError('Published combined sweep decision differs')
+        attachments['sweep_decision.json'] = decision.read_bytes()
+    for name, data in attachments.items():
+        destination = output / name
+        if destination.exists() and destination.read_bytes() != data:
+            raise ValueError('Existing training attachment differs: ' + name)
+        destination.write_bytes(data)
     run = read_training_run(root, output)
     if (run['protocol_sha256'] != spec['training_protocol_sha256']
             or sha256(output / 'adapter/adapter_model.safetensors') != spec['adapter_sha256']):
@@ -640,6 +727,8 @@ def generate_comparison(root, output):
         'limitations': ['Format Pass Rate does not measure factual correctness.',
                        'A 30-question test has substantial sampling uncertainty.'],
     }
+    if (output / 'sweep_decision.json').exists():
+        config['sweep_decision_sha256'] = sha256(output / 'sweep_decision.json')
     config_path = folder / 'evaluation_config.json'
     if config_path.exists() and load_json(config_path) != config:
         raise ValueError('Evaluation configuration changed; use a separate output directory')
@@ -795,10 +884,13 @@ def package(root, output, phase, include_adapter=True):
              and (include_adapter or p.relative_to(output).parts[0] != 'adapter' or p.name == 'adapter_config.json')]
     for relative in ['data/preferences', 'results/preferences', 'scripts/run_dpo.py',
                      'scripts/prepare_preferences.py', 'notebooks/05_dpo_and_evaluation.ipynb',
-                     'notebooks/06_model_comparison.ipynb', 'results/dpo/release.json']:
+                     'notebooks/06_model_comparison.ipynb', 'results/dpo/release.json',
+                     'results/dpo/selection_decision.json', 'results/dpo/sweep_summary.csv',
+                     'results/dpo/preference_alignment', 'results/dpo/fourth_trial']:
         path = root / relative
         for file in path.rglob('*') if path.is_dir() else [path]:
-            if file.is_file() and file.suffix not in {'.zip', '.pyc'}:
+            if (file.is_file() and file.suffix not in {'.zip', '.pyc', '.safetensors', '.bin', '.pt', '.pth'}
+                    and 'checkpoints' not in file.relative_to(root).parts):
                 paths.append((file, 'project/' + file.relative_to(root).as_posix()))
     manifest = {name: {'sha256': sha256(path), 'bytes': path.stat().st_size} for path, name in paths}
     partial = destination.with_suffix('.zip.part')

@@ -8,7 +8,7 @@
 | Обучение и итоговое сравнение | [ноутбук 03](../notebooks/03_training_and_evaluation.ipynb) |
 | Preference-данные | [177 отобранных пар, исходные вопросы и протокол](../data/preferences/), [ответы и решения](../results/preferences/) |
 | Расширение preference-датасета | [ноутбук 04](../notebooks/04_preference_dataset.ipynb), [400 дополнительных вопросов](../data/preferences/additional/) |
-| Обучение DPO | [ноутбук 05](../notebooks/05_dpo_and_evaluation.ipynb), [параметры, логи и графики](../results/dpo/preference_alignment/), [выбранный адаптер](https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo) |
+| Обучение DPO | [ноутбук 05](../notebooks/05_dpo_and_evaluation.ipynb), [таблица четырёх вариантов](../results/dpo/sweep_summary.csv), [кривые](../results/dpo/training_curves.png), [общий выбор](../results/dpo/selection_decision.json), [выбранный адаптер](https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo-complete) |
 | Сравнение SFT и DPO | [ноутбук 06](../notebooks/06_model_comparison.ipynb); генерация и содержательная оценка ещё не выполнены |
 | Контрольные вопросы | [eval_questions.jsonl](../data/eval_questions.jsonl) |
 | Обучающие JSONL, метаданные и источники | [data/v3](../data/v3/) |

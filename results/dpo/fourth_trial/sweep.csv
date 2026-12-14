@@ -1,0 +1,2 @@
+﻿trial,beta,learning_rate,epochs,validation_accuracy,validation_micro_accuracy,validation_loss,seconds_this_session,adapter_sha256
+beta0.2_lr1e-05,0.2,1e-05,3,0.6607142984867096,0.6111111044883728,0.6448559165000916,1132.9,04b67ffb729b57d7e86778186170d28667c568b5dad27978b8bc12ff690a8845

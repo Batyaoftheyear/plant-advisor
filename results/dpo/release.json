@@ -1,11 +1,14 @@
 {
   "repository": "Batyaoftheyear/plant-advisor",
-  "tag": "rk2-dpo",
-  "release_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo",
-  "archive_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/download/rk2-dpo/plant_advisor_dpo_training.zip",
-  "archive_name": "plant_advisor_dpo_training.zip",
-  "archive_size": 115858469,
-  "archive_sha256": "4d8b1f3da614ce128c7ebb2dda7535d2759101b8137d1ff1cb935c2f50c40417",
-  "adapter_sha256": "3ce8e2cbd904dcd137954297910d17972f137552fc116d3867411dccdd393f70",
-  "training_protocol_sha256": "95970c6646f1700aba5d50f72ae64a777d7c73bc3151ecbd54cb599081c2f32f"
+  "tag": "rk2-dpo-complete",
+  "release_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo-complete",
+  "archive_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/download/rk2-dpo-complete/plant_advisor_dpo_fourth_trial.zip",
+  "archive_name": "plant_advisor_dpo_fourth_trial.zip",
+  "archive_size": 116076329,
+  "archive_sha256": "93b268c226fbd7d7beb94a07d08bbcd0f09e11c6d22a7a6beb4d923d58e9ba7e",
+  "adapter_sha256": "04b67ffb729b57d7e86778186170d28667c568b5dad27978b8bc12ff690a8845",
+  "training_source_commit": "190c04d3893c226662b44c9d634a47f7305b6195",
+  "training_protocol_sha256": "f57617369cfd1109f951593b91880f63ac3c08eaa1bee8da210333b515df367b",
+  "sweep_decision_path": "results/dpo/selection_decision.json",
+  "sweep_decision_sha256": "87fe04c0847f6eea62f66f3e7870dd383899e3aa20f7b5c8c7ddc0d892943b97"
 }
