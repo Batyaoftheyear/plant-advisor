@@ -2,14 +2,15 @@
 
 | Материал | Файлы |
 |---|---|
-| Отчёт | [report_rk1.pdf](report_rk1.pdf) |
+| Отчёт РК1 | [report_rk1.pdf](report_rk1.pdf) |
+| Отчёт РК2 | [PDF, 8 страниц](report_rk2.pdf), [Markdown](report_rk2.md) |
 | Исходная модель и модель-судья | [ноутбук 01](../notebooks/01_baseline_and_judge.ipynb) |
 | Подготовка данных | [ноутбук 02](../notebooks/02_dataset.ipynb), [сборщик](../scripts/build_sft_v3.py), [карточка датасета](../DATASET_CARD.md) |
 | Обучение и итоговое сравнение | [ноутбук 03](../notebooks/03_training_and_evaluation.ipynb) |
 | Preference-данные | [177 отобранных пар, исходные вопросы и протокол](../data/preferences/), [ответы и решения](../results/preferences/) |
 | Расширение preference-датасета | [ноутбук 04](../notebooks/04_preference_dataset.ipynb), [400 дополнительных вопросов](../data/preferences/additional/) |
 | Обучение DPO | [ноутбук 05](../notebooks/05_dpo_and_evaluation.ipynb), [таблица четырёх вариантов](../results/dpo/sweep_summary.csv), [кривые](../results/dpo/training_curves.png), [общий выбор](../results/dpo/selection_decision.json), [выбранный адаптер](https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo-complete) |
-| Сравнение SFT и DPO | [ноутбук 06](../notebooks/06_model_comparison.ipynb); генерация и содержательная оценка ещё не выполнены |
+| Сравнение SFT и DPO | [ноутбук 06](../notebooks/06_model_comparison.ipynb), [30 пар, оценки, таблицы и графики](../results/dpo/evaluation/), [пересчёт метрик](../scripts/summarize_dpo_evaluation.py) |
 | Контрольные вопросы | [eval_questions.jsonl](../data/eval_questions.jsonl) |
 | Обучающие JSONL, метаданные и источники | [data/v3](../data/v3/) |
 | Проверки данных и форма ручного просмотра | [results/dataset/v3](../results/dataset/v3/) |

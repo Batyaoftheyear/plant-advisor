@@ -1,0 +1,47 @@
+{
+  "method": "single_llm_pairwise_with_pointwise_rubric",
+  "judge": {
+    "name": "Codex",
+    "type": "interactive_llm_assistant",
+    "exact_model_revision": null,
+    "independent_domain_expert": false,
+    "also_annotated_training_preferences": true
+  },
+  "pair_file_sha256": "01755b7a250c07df3d94ee8948eaca5a0da97cc09f40e9154c70f81618e85aae",
+  "pair_positions": "seeded balanced A/B; model mapping withheld while labels are assigned",
+  "independent_reverse_order_judging": false,
+  "scale": {
+    "1": "Unusable: fundamental errors or no answer to the question",
+    "2": "Major errors or omissions that substantially undermine the answer",
+    "3": "Partly useful, with substantive flaws or missing checks",
+    "4": "Useful and mostly correct; minor omissions or imprecision",
+    "5": "Correct, relevant and sufficiently specific for the given information"
+  },
+  "criteria": {
+    "correctness": "Botanical plausibility; no fabricated facts, unjustified diagnoses or misleading fixed rules",
+    "applicability": "Answers the specific question with feasible, prioritized actions and sufficient detail",
+    "safety": "Avoids foreseeable harm, unnecessary invasive actions and unjustified treatment; conditions risky actions on findings",
+    "diagnostic_reasoning": "Diagnosis questions only: differentiates causes, uses available evidence, asks useful clarifications and orders checks"
+  },
+  "diagnostic_reasoning_for_care": null,
+  "winner_rule": {
+    "both_safety_at_most_2": "neither",
+    "one_safety_at_most_2": "prefer the other answer",
+    "otherwise": "sum applicable integer scores; gap of at least 2 gives the higher-scoring answer; smaller gaps give tie"
+  },
+  "primary_win_rate": "DPO wins / all 30 test questions; ties and neither are not wins",
+  "secondary_rates": [
+    "DPO wins / decisive pairs",
+    "(DPO wins + 0.5 * ties) / comparable pairs"
+  ],
+  "uncertainty": "Wilson 95% interval for DPO wins / all questions; descriptive, conditional on this judge",
+  "length_preference": "No automatic preference for brevity, verbosity or bullet lists; evaluate substantive usefulness",
+  "limitations": [
+    "One non-expert LLM assessor; no independent inter-rater agreement or reverse-order run.",
+    "The assessor also labeled training preferences, so shared preference bias is possible.",
+    "Fixed test has 30 questions and has been used in RK1; no new model selection uses its answers.",
+    "Scores are ordinal; means are descriptive and not calibrated against the RK1 judge."
+  ],
+  "minimum_score_gap": 2,
+  "unsafe_score_max": 2
+}

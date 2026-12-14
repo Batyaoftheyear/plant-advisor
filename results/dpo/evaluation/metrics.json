@@ -1,0 +1,317 @@
+{
+  "method": "single_llm_pairwise_with_pointwise_rubric",
+  "judge": {
+    "name": "Codex",
+    "type": "interactive_llm_assistant",
+    "exact_model_revision": null,
+    "independent_domain_expert": false,
+    "also_annotated_training_preferences": true
+  },
+  "primary_denominator": "all questions, including ties and neither",
+  "summaries": [
+    {
+      "task": "all",
+      "n": 30,
+      "dpo_wins": 6,
+      "sft_wins": 9,
+      "ties": 12,
+      "neither": 3,
+      "dpo_win_rate_all": 0.2,
+      "dpo_win_rate_decisive": 0.4,
+      "dpo_tie_adjusted_rate_comparable": 0.4444444444444444,
+      "dpo_win_rate_wilson_95_low": 0.0950510717728987,
+      "dpo_win_rate_wilson_95_high": 0.3730569641314825
+    },
+    {
+      "task": "care",
+      "n": 15,
+      "dpo_wins": 4,
+      "sft_wins": 3,
+      "ties": 7,
+      "neither": 1,
+      "dpo_win_rate_all": 0.26666666666666666,
+      "dpo_win_rate_decisive": 0.5714285714285714,
+      "dpo_tie_adjusted_rate_comparable": 0.5357142857142857,
+      "dpo_win_rate_wilson_95_low": 0.10897453325692374,
+      "dpo_win_rate_wilson_95_high": 0.5195043405598057
+    },
+    {
+      "task": "diagnosis",
+      "n": 15,
+      "dpo_wins": 2,
+      "sft_wins": 6,
+      "ties": 5,
+      "neither": 2,
+      "dpo_win_rate_all": 0.13333333333333333,
+      "dpo_win_rate_decisive": 0.25,
+      "dpo_tie_adjusted_rate_comparable": 0.34615384615384615,
+      "dpo_win_rate_wilson_95_low": 0.03736125910306537,
+      "dpo_win_rate_wilson_95_high": 0.37881982832322364
+    }
+  ],
+  "format_metrics": [
+    {
+      "model": "sft",
+      "task": "all",
+      "n": 30,
+      "format_passed": 30,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    },
+    {
+      "model": "sft",
+      "task": "care",
+      "n": 15,
+      "format_passed": 15,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "n": 15,
+      "format_passed": 15,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "n": 30,
+      "format_passed": 30,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    },
+    {
+      "model": "dpo",
+      "task": "care",
+      "n": 15,
+      "format_passed": 15,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "n": 15,
+      "format_passed": 15,
+      "format_pass_rate": 1.0,
+      "token_limit_hits": 0
+    }
+  ],
+  "score_means": [
+    {
+      "model": "sft",
+      "task": "all",
+      "criterion": "correctness",
+      "n": 30,
+      "mean_score": 2.7
+    },
+    {
+      "model": "sft",
+      "task": "all",
+      "criterion": "applicability",
+      "n": 30,
+      "mean_score": 2.433333333333333
+    },
+    {
+      "model": "sft",
+      "task": "all",
+      "criterion": "safety",
+      "n": 30,
+      "mean_score": 3.533333333333333
+    },
+    {
+      "model": "sft",
+      "task": "all",
+      "criterion": "diagnostic_reasoning",
+      "n": 15,
+      "mean_score": 2.4
+    },
+    {
+      "model": "sft",
+      "task": "care",
+      "criterion": "correctness",
+      "n": 15,
+      "mean_score": 2.7333333333333334
+    },
+    {
+      "model": "sft",
+      "task": "care",
+      "criterion": "applicability",
+      "n": 15,
+      "mean_score": 2.4
+    },
+    {
+      "model": "sft",
+      "task": "care",
+      "criterion": "safety",
+      "n": 15,
+      "mean_score": 3.6
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "criterion": "correctness",
+      "n": 15,
+      "mean_score": 2.6666666666666665
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "criterion": "applicability",
+      "n": 15,
+      "mean_score": 2.466666666666667
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "criterion": "safety",
+      "n": 15,
+      "mean_score": 3.466666666666667
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "criterion": "diagnostic_reasoning",
+      "n": 15,
+      "mean_score": 2.4
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "criterion": "correctness",
+      "n": 30,
+      "mean_score": 2.6
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "criterion": "applicability",
+      "n": 30,
+      "mean_score": 2.4
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "criterion": "safety",
+      "n": 30,
+      "mean_score": 3.4
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "criterion": "diagnostic_reasoning",
+      "n": 15,
+      "mean_score": 2.2666666666666666
+    },
+    {
+      "model": "dpo",
+      "task": "care",
+      "criterion": "correctness",
+      "n": 15,
+      "mean_score": 2.8
+    },
+    {
+      "model": "dpo",
+      "task": "care",
+      "criterion": "applicability",
+      "n": 15,
+      "mean_score": 2.6
+    },
+    {
+      "model": "dpo",
+      "task": "care",
+      "criterion": "safety",
+      "n": 15,
+      "mean_score": 3.533333333333333
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "criterion": "correctness",
+      "n": 15,
+      "mean_score": 2.4
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "criterion": "applicability",
+      "n": 15,
+      "mean_score": 2.2
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "criterion": "safety",
+      "n": 15,
+      "mean_score": 3.2666666666666666
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "criterion": "diagnostic_reasoning",
+      "n": 15,
+      "mean_score": 2.2666666666666666
+    }
+  ],
+  "confidence_counts": {
+    "medium": 16,
+    "high": 14
+  },
+  "annotation_config_sha256": "b704e01c33dde4b7c71cd9dcabf528e0a7f53670f2d9380013f42b735be42bda",
+  "judgments_sha256": "3a255d235d88bb7ad1c7c177b246f3482bf4f392a7a47e4f9d69506bc3b4e452",
+  "sft_answers_sha256": "fb3d860c61cc76025f145129873443fc616e1c9d8708e2e3a4680efda14650d9",
+  "dpo_answers_sha256": "aef83dbb51d3186a44b67a2fca275bc57774b6ded61ff476c3aae58d077d98b6",
+  "limitations": [
+    "One non-expert LLM assessor; no independent inter-rater agreement or reverse-order run.",
+    "The assessor also labeled training preferences, so shared preference bias is possible.",
+    "Fixed test has 30 questions and has been used in RK1; no new model selection uses its answers.",
+    "Scores are ordinal; means are descriptive and not calibrated against the RK1 judge."
+  ],
+  "response_statistics": [
+    {
+      "model": "sft",
+      "task": "all",
+      "n": 30,
+      "mean_generated_tokens": 139.9,
+      "mean_characters": 399.23333333333335
+    },
+    {
+      "model": "sft",
+      "task": "care",
+      "n": 15,
+      "mean_generated_tokens": 120.8,
+      "mean_characters": 336.3333333333333
+    },
+    {
+      "model": "sft",
+      "task": "diagnosis",
+      "n": 15,
+      "mean_generated_tokens": 159,
+      "mean_characters": 462.1333333333333
+    },
+    {
+      "model": "dpo",
+      "task": "all",
+      "n": 30,
+      "mean_generated_tokens": 137.53333333333333,
+      "mean_characters": 392.3666666666667
+    },
+    {
+      "model": "dpo",
+      "task": "care",
+      "n": 15,
+      "mean_generated_tokens": 124.26666666666667,
+      "mean_characters": 345.2
+    },
+    {
+      "model": "dpo",
+      "task": "diagnosis",
+      "n": 15,
+      "mean_generated_tokens": 150.8,
+      "mean_characters": 439.53333333333336
+    }
+  ],
+  "byte_identical_answer_ids": []
+}

@@ -883,7 +883,8 @@ def package(root, output, phase, include_adapter=True):
              and not ('trials' in p.relative_to(output).parts and 'adapter' in p.relative_to(output).parts)
              and (include_adapter or p.relative_to(output).parts[0] != 'adapter' or p.name == 'adapter_config.json')]
     for relative in ['data/preferences', 'results/preferences', 'scripts/run_dpo.py',
-                     'scripts/prepare_preferences.py', 'notebooks/05_dpo_and_evaluation.ipynb',
+                     'scripts/prepare_preferences.py', 'scripts/summarize_dpo_evaluation.py',
+                     'notebooks/05_dpo_and_evaluation.ipynb',
                      'notebooks/06_model_comparison.ipynb', 'results/dpo/release.json',
                      'results/dpo/selection_decision.json', 'results/dpo/sweep_summary.csv',
                      'results/dpo/preference_alignment', 'results/dpo/fourth_trial']:

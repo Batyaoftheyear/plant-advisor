@@ -49,7 +49,16 @@
   "limitations": [
     "Interrupted sequential collection overrepresents care questions.",
     "Validation contains only 8 diagnosis pairs.",
-    "Preference labels are relative LLM judgments, not botanical expert verification.",
-    "Model comparison on the fixed 30-question test is pending."
-  ]
+    "Preference labels are relative LLM judgments, not botanical expert verification."
+  ],
+  "evaluation": {
+    "questions": 30,
+    "dpo_wins": 6,
+    "sft_wins": 9,
+    "ties": 12,
+    "neither": 3,
+    "judge": "single Codex LLM assessor; also annotated training preferences",
+    "general_improvement_confirmed": false,
+    "results": "results/dpo/evaluation/metrics.json"
+  }
 }

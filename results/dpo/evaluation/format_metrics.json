@@ -1,0 +1,50 @@
+[
+  {
+    "model": "sft",
+    "task": "all",
+    "n": 30,
+    "format_passed": 30,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  },
+  {
+    "model": "sft",
+    "task": "care",
+    "n": 15,
+    "format_passed": 15,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  },
+  {
+    "model": "sft",
+    "task": "diagnosis",
+    "n": 15,
+    "format_passed": 15,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  },
+  {
+    "model": "dpo",
+    "task": "all",
+    "n": 30,
+    "format_passed": 30,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  },
+  {
+    "model": "dpo",
+    "task": "care",
+    "n": 15,
+    "format_passed": 15,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  },
+  {
+    "model": "dpo",
+    "task": "diagnosis",
+    "n": 15,
+    "format_passed": 15,
+    "format_pass_rate": 1.0,
+    "token_limit_hits": 0
+  }
+]

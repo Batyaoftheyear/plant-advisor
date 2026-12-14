@@ -1,0 +1,24 @@
+{
+  "archive_name": "plant_advisor_dpo_answers.zip",
+  "archive_bytes": 1983779,
+  "archive_sha256": "9241368cea7a4b1e76ba3b368a7fe4d9c849a73b52be84ea852f0aa32b4309d0",
+  "manifested_files_verified": 119,
+  "evaluation_source_commit": "20d32b0251b6ae8eab3a6a0ec428243208ac65b4",
+  "sft_answers": 30,
+  "dpo_answers": 30,
+  "care_questions": 15,
+  "diagnosis_questions": 15,
+  "sft_answers_byte_identical_to_rk1": true,
+  "question_ids_and_text_verified": true,
+  "all_format_checks_recomputed": true,
+  "both_models_token_limit_hits": 0,
+  "files": {
+    "comparison_mapping.jsonl": "ec5b15b286ba40e140a1dc342d89782d6b9d316edf0674a85b7cb5ebcc1de0e8",
+    "comparison_pairs.jsonl": "01755b7a250c07df3d94ee8948eaca5a0da97cc09f40e9154c70f81618e85aae",
+    "dpo_answers.jsonl": "aef83dbb51d3186a44b67a2fca275bc57774b6ded61ff476c3aae58d077d98b6",
+    "evaluation_config.json": "91450584b08bf79d5353f6915d912082f87fad50b09d9422b094222dfe81ff27",
+    "format_metrics.csv": "ca529fc094f470d8079742455bfbe61125b5efd273dc9515fd31170b3b6d8626",
+    "format_metrics.json": "a7d5d28de3984e7ce7dcc4837bbce9ed3f3ff3e4d438468273b2505314af0384",
+    "sft_answers.jsonl": "fb3d860c61cc76025f145129873443fc616e1c9d8708e2e3a4680efda14650d9"
+  }
+}

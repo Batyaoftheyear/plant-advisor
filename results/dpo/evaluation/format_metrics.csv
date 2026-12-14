@@ -1,0 +1,7 @@
+﻿model,task,n,format_passed,format_pass_rate,token_limit_hits
+sft,all,30,30,1.0,0
+sft,care,15,15,1.0,0
+sft,diagnosis,15,15,1.0,0
+dpo,all,30,30,1.0,0
+dpo,care,15,15,1.0,0
+dpo,diagnosis,15,15,1.0,0
