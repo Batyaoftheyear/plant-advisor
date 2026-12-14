@@ -1,4 +1,4 @@
-"""Synchronize the public, checksum-pinned v3 inputs without touching v1/v2 data."""
+"""Synchronize experiment inputs from public GitHub and verify their checksums."""
 from __future__ import annotations
 
 import argparse

@@ -16,7 +16,7 @@ DATA.mkdir(exist_ok=True, parents=True)
 RESULTS.mkdir(exist_ok=True, parents=True)
 RNG = random.Random(20261119)
 
-# Independently checked institutional pages, with topical (not claim-by-claim) support.
+# Sources for plant profiles and scenario topics.
 SOURCES = {
     "H01": ("RHS: How to grow houseplants", "https://www.rhs.org.uk/plants/types/houseplants/growing-guide"),
     "H02": ("University of Maryland Extension: Watering Indoor Plants", "https://www.extension.umd.edu/resource/watering-indoor-plants"),
@@ -85,7 +85,7 @@ SOURCE_BY_PLANT = {
     "диффенбахия": "H20", "замиокулькас": "H21",
 }
 
-# Broad scenarios have distinct causal chains, unlike the 24 generic v2 shells.
+# Care scenarios and associated checks.
 # Fields: scenario || question || context || intervention_1 || intervention_2 || plant_focus || evidence
 CARE_RAW = r"""
 window_distance||У {gen} два возможных места: 30 см от окна или в трёх метрах от него. Что выбрать?||Освещённость резко уменьшается при удалении от окна; направление окна само по себе не гарантирует нужный свет.||Сравните освещённость в обеих точках в течение дня; оцените, не нагреваются ли листья прямыми лучами.||Начните с места ближе к свету и корректируйте положение по состоянию нового роста.||light||H01
@@ -202,7 +202,7 @@ def load_cases(raw: str, task: str) -> list[dict[str, str]]:
 CARE_CASES = load_cases(CARE_RAW, "care")
 DIAG_CASES = [
     case for case in load_cases(DIAG_RAW, "diagnosis")
-    if case["scenario"] != "spider_web"  # protect test q28 from a close rewrite
+    if case["scenario"] != "spider_web"  # Exclude a scenario close to test question q28.
 ]
 CACTUS_DIAG_RAW = r"""
 cactus_shrivel||Рёбра пустынного кактуса слегка сморщились, но стебель остаётся плотным. Нужен срочный полив?||Плотная сморщенная ткань может говорить о расходовании запасённой воды; размягчение и изменение цвета требовали бы исключить гниль.||Проверьте, полностью ли просох субстрат и когда был последний полив.||Сравните плотность стебля у основания и на верхушке.||При подтверждённой длительной просушке и активном росте осторожно восстановите обычный полив.||Если основание мягкое, сначала оцените корни, а не добавляйте воду.||water||H07
@@ -264,7 +264,7 @@ FOCUS = {
     "special": lambda p: p["special"].capitalize().rstrip(".") + ".",
 }
 
-# Hand-authored, plant-specific cases, not copies of a common template.
+# Plant-specific care and diagnosis scenarios.
 # plant || task || question || reason || check_1 (diagnosis) or action_1 (care) ||
 # check_2 (diagnosis) or action_2 (care) || do_1 (diagnosis) || do_2 (diagnosis) || evidence
 SPECIFIC_RAW = r"""
@@ -363,7 +363,7 @@ SPECIAL_CONTEXT = {
     "white_residue": "Сравните участки {gen}, где вода высыхала на поверхности, с сухими участками.",
 }
 
-# Natural-case morphology; avoid mechanically generated phrases like 'растение монстера'.
+# Inflected plant names used in question templates.
 ACC = {
     "монстера": "монстеру", "замиокулькас": "замиокулькас", "фикус Бенджамина": "фикус Бенджамина",
     "спатифиллум": "спатифиллум", "сансевиерия": "сансевиерию", "хлорофитум": "хлорофитум",
@@ -530,7 +530,7 @@ with (DATA/"sources.csv").open("w",encoding="utf-8",newline="") as file:
     for key,(title,url) in SOURCES.items():
         writer.writerow([key,title,url,"topical guidance; each synthetic claim not individually verified"])
 
-# Keep baseline evaluation questions byte-for-byte unchanged.
+# Copy the fixed baseline evaluation questions.
 original_eval = ROOT / "data" / "eval_questions.jsonl"
 if not original_eval.exists():
     raise FileNotFoundError(original_eval)
@@ -580,7 +580,7 @@ with (RESULTS/"v3_scenario_counts.csv").open("w",encoding="utf8",newline="") as 
     for task,scenario in sorted(set((x["task"],x["scenario"]) for x in metadata)):
         writer.writerow([task,scenario,counts2[(task,scenario,"train")],counts2[(task,scenario,"validation")]])
 
-# A balanced manual review sheet. Blank decision columns are intentional.
+# Balanced sample for review; decisions are left for the reviewer.
 review = []
 for task in ("care", "diagnosis"):
     for split in ("train", "validation"):
