@@ -1,0 +1,14 @@
+{
+  "trial": "beta0.1_lr5e-06",
+  "beta": 0.1,
+  "learning_rate": 5e-06,
+  "epochs": 3,
+  "validation_accuracy": 0.6517857015132904,
+  "validation_micro_accuracy": 0.6666666865348816,
+  "validation_loss": 0.658039391040802,
+  "seconds_this_session": 1145.1,
+  "adapter_sha256": "3ce8e2cbd904dcd137954297910d17972f137552fc116d3867411dccdd393f70",
+  "selection_rule": "final_validation_macro_reward_accuracy_then_lower_lr_then_lower_beta",
+  "test_used_for_selection": false,
+  "sweep_complete": false
+}

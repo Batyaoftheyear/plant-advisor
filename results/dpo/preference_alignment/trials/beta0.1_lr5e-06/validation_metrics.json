@@ -1,0 +1,50 @@
+{
+  "all": {
+    "eval_loss": 0.658039391040802,
+    "eval_runtime": 22.2954,
+    "eval_samples_per_second": 1.615,
+    "eval_steps_per_second": 1.615,
+    "eval_rewards/chosen": 0.03819989413022995,
+    "eval_rewards/rejected": -0.05337187275290489,
+    "eval_rewards/accuracies": 0.6666666865348816,
+    "eval_rewards/margins": 0.09157176315784454,
+    "eval_logps/chosen": -150.88177490234375,
+    "eval_logps/rejected": -167.30308532714844,
+    "eval_logits/chosen": -2.6945104598999023,
+    "eval_logits/rejected": -2.676337480545044,
+    "epoch": 3.0
+  },
+  "by_task": {
+    "care": {
+      "eval_loss": 0.6684570908546448,
+      "eval_runtime": 17.4243,
+      "eval_samples_per_second": 1.607,
+      "eval_steps_per_second": 1.607,
+      "eval_rewards/chosen": 0.03412890061736107,
+      "eval_rewards/rejected": -0.031466975808143616,
+      "eval_rewards/accuracies": 0.6785714030265808,
+      "eval_rewards/margins": 0.06559587270021439,
+      "eval_logps/chosen": -148.0245819091797,
+      "eval_logps/rejected": -164.1299285888672,
+      "eval_logits/chosen": -2.698415756225586,
+      "eval_logits/rejected": -2.6876699924468994,
+      "epoch": 3.0
+    },
+    "diagnosis": {
+      "eval_loss": 0.6215777397155762,
+      "eval_runtime": 5.0038,
+      "eval_samples_per_second": 1.599,
+      "eval_steps_per_second": 1.599,
+      "eval_rewards/chosen": 0.05244836583733559,
+      "eval_rewards/rejected": -0.1300390064716339,
+      "eval_rewards/accuracies": 0.625,
+      "eval_rewards/margins": 0.1824873983860016,
+      "eval_logps/chosen": -160.88197326660156,
+      "eval_logps/rejected": -178.4090576171875,
+      "eval_logits/chosen": -2.6808416843414307,
+      "eval_logits/rejected": -2.6366734504699707,
+      "epoch": 3.0
+    }
+  },
+  "macro_accuracy": 0.6517857015132904
+}

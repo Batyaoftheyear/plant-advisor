@@ -1,0 +1,11 @@
+{
+  "trial": "beta0.2_lr5e-06",
+  "beta": 0.2,
+  "learning_rate": 5e-06,
+  "epochs": 3,
+  "validation_accuracy": 0.6339285671710968,
+  "validation_micro_accuracy": 0.6388888955116272,
+  "validation_loss": 0.6477549076080322,
+  "seconds_this_session": 1165.7,
+  "adapter_sha256": "23d45e7124cfd7a9507b1bb627265b3cd1c2236697fd68531de76e8a0c32f08b"
+}

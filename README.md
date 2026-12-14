@@ -12,7 +12,8 @@
 | [02_dataset.ipynb](notebooks/02_dataset.ipynb) | Подготовка и проверка обучающих данных |
 | [03_training_and_evaluation.ipynb](notebooks/03_training_and_evaluation.ipynb) | Выполненное обучение, ответы, оценки, таблицы и графики |
 | [04_preference_dataset.ipynb](notebooks/04_preference_dataset.ipynb) | Генерация дополнительных пар ответов SFT для preference-датасета |
-| [05_dpo_and_evaluation.ipynb](notebooks/05_dpo_and_evaluation.ipynb) | Обучение DPO, выбор параметров и сравнение с SFT |
+| [05_dpo_and_evaluation.ipynb](notebooks/05_dpo_and_evaluation.ipynb) | Воспроизведение DPO и подбора параметров |
+| [06_model_comparison.ipynb](notebooks/06_model_comparison.ipynb) | Ответы выбранной DPO-модели и сравнение с SFT без повторного обучения |
 
 ## Результаты
 
@@ -71,8 +72,18 @@ python scripts/sync_colab_data.py --project-root . --verify-local
 
 ## Выравнивание предпочтений
 
-Preference-датасет содержит **177 пар: 141 train и 36 validation**. Из 344 завершённых пар SFT методом LLM-as-judge приняты 177, ещё 167 исключены. Тексты ответов сохранены без редактирования, для каждой пары доступны решение и объяснение. Сбор дополнительной коллекции остановлен до завершения всех 400 вопросов; один кандидат без второго ответа сохранён в исходном журнале и не участвует в обучении.
+Preference-датасет содержит **177 пар: 141 train и 36 validation**. Из 344 завершённых пар SFT методом LLM-as-judge приняты 177, ещё 167 исключены. Исходные ответы, объяснения выбора и отдельный кандидат без пары сохранены. [Данные и протокол](data/preferences/README.md).
 
-Для запуска [откройте ноутбук 05 в Colab](https://colab.research.google.com/github/Batyaoftheyear/plant-advisor/blob/main/notebooks/05_dpo_and_evaluation.ipynb), выберите T4 и выполните ячейки. Данные и SFT-адаптер загрузятся автоматически. Четыре комбинации beta и learning rate сравниваются по macro preference accuracy на validation; выбранный адаптер оценивается на прежних 30 контрольных вопросах. Архив с весами скачивается после обучения, полный архив — после оценки.
+DPO выполнено на T4. Из четырёх запланированных комбинаций завершены три, по три эпохи и 54 шага каждая. Четвёртый вариант не включён в выбор из-за вычислительного лимита.
 
-Код проверен на небольшой CPU-модели; обучение Qwen и оценка на T4 ещё не выполнены. [Данные, протокол и ограничения](data/preferences/README.md).
+| Beta | Learning rate | Validation loss | Macro preference accuracy |
+|---|---:|---:|---:|
+| **0,1** | **5e-6** | 0,6580 | **65,18%** |
+| 0,1 | 1e-5 | 0,6439 | 63,39% |
+| 0,2 | 5e-6 | 0,6478 | 63,39% |
+
+Выбран первый вариант по macro accuracy с равными весами ухода и диагностики. Micro accuracy — 66,67% (24/36 пар). Преимущество над другими вариантами соответствует одному примеру ухода; для диагностики во всех трёх вариантах — 5/8 пар. Это оценка предпочтений на validation; доля побед DPO над SFT на контрольных вопросах ещё не рассчитана.
+
+[Веса и исходный архив](https://github.com/Batyaoftheyear/plant-advisor/releases/tag/rk2-dpo) · [Кривые обучения](results/dpo/preference_alignment/training_curves.png) · [Таблица подбора](results/dpo/preference_alignment/sweep_summary.csv) · [Решение о выборе](results/dpo/preference_alignment/selection_decision.json).
+
+Для генерации ответов откройте [ноутбук 06 в Colab](https://colab.research.google.com/github/Batyaoftheyear/plant-advisor/blob/main/notebooks/06_model_comparison.ipynb), выберите T4 и выполните ячейки. Опубликованный адаптер и данные загрузятся автоматически. По умолчанию выполняются 30 DPO-ответов, Format Pass Rate и подготовка пар для содержательного оценивания; архив скачивается на компьютер. Дополнительный локальный судья Qwen2.5-7B-Instruct включается флагом `RUN_LOCAL_JUDGE=True` и требует больше времени GPU.

@@ -9,13 +9,15 @@ import importlib.metadata
 import json
 import math
 import platform
+import random
 import re
 import shutil
 import subprocess
 import time
 import zipfile
+from urllib.request import Request, urlopen
 from collections import Counter
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
 
 from prepare_preferences import (assemble_sources, ensure_adapter, fingerprint, normalize, read_jsonl,
@@ -487,17 +489,134 @@ def summarize_comparison(questions, sft, dpo, raw):
     return comparisons, summaries
 
 
-def evaluate(root, output):
-    import torch
-    from peft import PeftModel
-    from transformers import AutoTokenizer, set_seed
-    gpu_stack()
-    run = lock_run(root, output)
+def read_training_run(root, output):
+    """Verify a saved training run without changing its original configuration."""
+    root, output = Path(root), Path(output)
+    run = load_json(output / 'run_config.json')
+    if fingerprint({k: v for k, v in run.items() if k != 'protocol_sha256'}) != run['protocol_sha256']:
+        raise ValueError('Training protocol fingerprint differs')
+    if run['dataset'] != validate_dataset(root):
+        raise ValueError('Evaluation dataset differs from the training provenance')
+    for relative, expected in run['files'].items():
+        path = PurePosixPath(relative)
+        if path.is_absolute() or '..' in path.parts:
+            raise ValueError('Invalid training provenance path')
+        if relative.startswith('scripts/'):
+            original = subprocess.check_output(['git', 'show', run['source_commit'] + ':' + relative], cwd=root)
+            actual = hashlib.sha256(original).hexdigest()
+        else:
+            actual = sha256(root / relative)
+        if actual != expected:
+            raise ValueError('Training provenance differs: ' + relative)
     selected = load_json(output / 'selection.json')
-    if not selected['sweep_complete']:
-        raise ValueError('Complete the validation sweep before evaluating the test set')
     if sha256(output / 'adapter/adapter_model.safetensors') != selected['adapter_sha256']:
         raise ValueError('Selected DPO weights checksum differs')
+    rows = [load_json(path) for path in (output / 'trials').glob('*/completed.json')]
+    best = choose_trial(rows)
+    planned = {f'beta{b:g}_lr{lr:g}' for b in run['dpo']['betas'] for lr in run['dpo']['learning_rates']}
+    finished = {r['trial'] for r in rows}
+    if (selected['test_used_for_selection'] or selected['selection_rule'] != run['dpo']['selection']
+            or finished - planned or (selected['sweep_complete'] and finished != planned)):
+        raise ValueError('Sweep completion or selection criterion differs from the training records')
+    if any(selected[k] != value for k, value in best.items()):
+        raise ValueError('Selected adapter is not the best completed validation trial')
+    for row in rows:
+        metrics = load_json(output / 'trials' / row['trial'] / 'validation_metrics.json')
+        macro = sum(float(metrics['by_task'][task]['eval_rewards/accuracies'])
+                    for task in ['care', 'diagnosis']) / 2
+        if abs(macro - row['validation_accuracy']) > 1e-8:
+            raise ValueError('Stored macro validation score differs')
+    if not selected['sweep_complete']:
+        decision = load_json(output / 'selection_decision.json')
+        if (not decision['selection_finalized'] or decision['test_used_for_selection']
+                or decision['training_protocol_sha256'] != run['protocol_sha256']
+                or decision['dataset_manifest_sha256'] != run['files']['data/preferences/manifest.json']
+                or decision['selected'] != best
+                or set(decision['completed_trials']) != finished
+                or set(decision['planned_trials']) != planned
+                or set(decision['excluded_trials']) != planned - finished
+                or decision['selection_rule'] != run['dpo']['selection']
+                or decision['stop_reason'] != 'compute_quota_exhausted'):
+            raise ValueError('Incomplete sweep has no valid recorded final selection')
+    return run
+
+
+def restore_training_bundle(root, output):
+    """Restore the published selected adapter and original training records."""
+    root, output = Path(root), Path(output)
+    spec = load_json(root / 'results/dpo/release.json')
+    cache = root / '.cache/dpo_model'
+    cache.mkdir(parents=True, exist_ok=True)
+    archive = cache / 'training.zip'
+    if not archive.exists() or sha256(archive) != spec['archive_sha256']:
+        partial = archive.with_suffix('.zip.part')
+        request = Request(spec['archive_url'], headers={'User-Agent': 'PlantAdvisor'})
+        size = 0
+        with urlopen(request, timeout=120) as response, partial.open('wb') as stream:
+            while block := response.read(1024*1024):
+                size += len(block)
+                if size > spec['archive_size']:
+                    raise ValueError('DPO archive exceeds its recorded size')
+                stream.write(block)
+        if size != spec['archive_size'] or sha256(partial) != spec['archive_sha256']:
+            raise ValueError('DPO archive checksum or size differs')
+        partial.replace(archive)
+    output.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(archive) as bundle:
+        manifest = json.loads(bundle.read('ARTIFACTS_MANIFEST.json'))['files']
+        if set(manifest) != set(bundle.namelist()) - {'ARTIFACTS_MANIFEST.json'}:
+            raise ValueError('Archive manifest does not cover all files')
+        for name, record in manifest.items():
+            path = PurePosixPath(name)
+            if path.is_absolute() or '..' in path.parts or '\\' in name:
+                raise ValueError('Invalid archive member path')
+            data = bundle.read(name)
+            if len(data) != record['bytes'] or hashlib.sha256(data).hexdigest() != record['sha256']:
+                raise ValueError('DPO archive member differs: ' + name)
+            if not name.startswith('run/'):
+                continue
+            target = output / path.relative_to('run').as_posix()
+            if target.exists():
+                if sha256(target) != record['sha256']:
+                    raise ValueError('Existing restored file differs: ' + str(target))
+                continue
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+    decision = root / 'results/dpo/preference_alignment/selection_decision.json'
+    destination = output / 'selection_decision.json'
+    if destination.exists() and destination.read_bytes() != decision.read_bytes():
+        raise ValueError('Existing final selection decision differs')
+    destination.write_bytes(decision.read_bytes())
+    run = read_training_run(root, output)
+    if (run['protocol_sha256'] != spec['training_protocol_sha256']
+            or sha256(output / 'adapter/adapter_model.safetensors') != spec['adapter_sha256']):
+        raise ValueError('Restored DPO model differs from its release descriptor')
+    return run
+
+
+def prepare_comparison_pairs(questions, sft, dpo, seed):
+    sft, dpo = ({r['id']: r for r in rows} for rows in [sft, dpo])
+    order = [True] * (len(questions)//2) + [False] * (len(questions)-len(questions)//2)
+    random.Random(seed).shuffle(order)
+    pairs, mapping = [], []
+    for question, sft_first in zip(questions, order):
+        item_id = question['id']
+        models = ['sft', 'dpo'] if sft_first else ['dpo', 'sft']
+        answers = {'sft': sft[item_id]['answer'], 'dpo': dpo[item_id]['answer']}
+        pair = {**question, 'answer_a': answers[models[0]], 'answer_b': answers[models[1]]}
+        pair['pair_sha256'] = fingerprint(pair)
+        pairs.append(pair)
+        mapping.append({'id': item_id, 'a_model': models[0], 'b_model': models[1],
+                        'pair_sha256': pair['pair_sha256']})
+    return pairs, mapping
+
+
+def generate_comparison(root, output):
+    from peft import PeftModel
+    from transformers import AutoTokenizer, set_seed
+    root, output = Path(root), Path(output)
+    run = read_training_run(root, output)
+    selected = load_json(output / 'selection.json')
     questions = read_jsonl(root / 'data/eval_questions.jsonl')
     if len(questions) != 30 or len({q['id'] for q in questions}) != 30:
         raise ValueError('Expected the fixed 30-question test')
@@ -508,25 +627,33 @@ def evaluate(root, output):
     ensure_adapter(root, collection)
     sft = reuse_sft(root, run, questions)
     write_jsonl(folder / 'sft_answers.jsonl', sft)
-    write_json(folder / 'evaluation_config.json', {
+    config = {
+        'evaluation_source_commit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip(),
+        'evaluation_code_sha256': sha256(root / 'scripts/run_dpo.py'),
         'protocol_sha256': run['protocol_sha256'], 'dpo_adapter_sha256': selected['adapter_sha256'],
         'sft_adapter_sha256': collection['adapter']['weights_sha256'],
         'sft_answers_reused_from': 'results/evaluation/qlora_dataset_v3_recovery/sft_answers.jsonl',
         'sft_answers_sha256': run['files']['results/evaluation/qlora_dataset_v3_recovery/sft_answers.jsonl'],
         'generation': {'max_new_tokens': 512, 'do_sample': False, 'num_beams': 1},
-        'judge_model': settings['judge_model'], 'judge_revision': settings['judge_revision'],
-        'judge_system': JUDGE_SYSTEM, 'judge_orders': ['sft_first', 'dpo_first'],
-        'judge_attempts': settings['judge_attempts'], 'seed': settings['seed'],
-        'limitations': ['LLM judge is not botanical ground truth.',
-                       'Both compared models and the judge belong to the Qwen family.',
+        'seed': settings['seed'], 'format_metric': 'ordered_required_sections_v1',
+        'pair_assignment': 'seeded_balanced_A_B',
+        'limitations': ['Format Pass Rate does not measure factual correctness.',
                        'A 30-question test has substantial sampling uncertainty.'],
-    })
+    }
+    config_path = folder / 'evaluation_config.json'
+    if config_path.exists() and load_json(config_path) != config:
+        raise ValueError('Evaluation configuration changed; use a separate output directory')
+    write_json(config_path, config)
     answers_path = folder / 'dpo_answers.jsonl'
     cached = read_jsonl(answers_path) if answers_path.exists() else []
     dpo = {r['id']: r for r in cached}
     if len(cached) != len(dpo) or set(dpo) - {q['id'] for q in questions}:
         raise ValueError('Invalid DPO answer cache')
+    for question in questions:
+        if question['id'] in dpo and any(dpo[question['id']][key] != question[key] for key in ['task', 'question']):
+            raise ValueError('Cached DPO answer belongs to another question')
     if len(dpo) < len(questions):
+        gpu_stack()
         set_seed(settings['seed'])
         tokenizer = AutoTokenizer.from_pretrained(output / 'adapter', local_files_only=True)
         base = load_base(collection['model_id'], collection['base_revision'])
@@ -541,9 +668,47 @@ def evaluate(root, output):
             append_jsonl(answers_path, row)
             dpo[question['id']] = row
             print('DPO answer:', question['id'], flush=True)
+            if len(dpo) % 10 == 0:
+                package(root, output, 'answers', include_adapter=False)
         del model, base, tokenizer
         release_memory()
     dpo = [dpo[q['id']] for q in questions]
+    pairs, mapping = prepare_comparison_pairs(questions, sft, dpo, settings['seed'])
+    write_jsonl(folder / 'comparison_pairs.jsonl', pairs)
+    write_jsonl(folder / 'comparison_mapping.jsonl', mapping)
+    metrics = []
+    for label, rows in [('sft', sft), ('dpo', dpo)]:
+        for task in ['all', 'care', 'diagnosis']:
+            subset = [r for r in rows if task == 'all' or r['task'] == task]
+            passed = sum(check_format(r['answer'], r['task'])['format_ok'] for r in subset)
+            metrics.append({'model': label, 'task': task, 'n': len(subset), 'format_passed': passed,
+                            'format_pass_rate': passed/len(subset),
+                            'token_limit_hits': sum(bool(r['hit_token_limit']) for r in subset)})
+    write_json(folder / 'format_metrics.json', metrics)
+    write_csv(folder / 'format_metrics.csv', metrics)
+    return questions, sft, dpo, run
+
+
+def evaluate(root, output):
+    from transformers import AutoTokenizer, set_seed
+    root, output = Path(root), Path(output)
+    questions, sft, dpo, run = generate_comparison(root, output)
+    gpu_stack()
+    folder = output / 'evaluation'
+    settings = run['dpo']
+    judge_config = {
+        'method': 'two_order_agreement', 'judge_model': settings['judge_model'],
+        'judge_revision': settings['judge_revision'], 'judge_system': JUDGE_SYSTEM,
+        'judge_orders': ['sft_first', 'dpo_first'], 'judge_attempts': settings['judge_attempts'],
+        'max_new_tokens': settings['judge_max_new_tokens'], 'do_sample': False, 'seed': settings['seed'],
+        'generation_config_sha256': sha256(folder / 'evaluation_config.json'),
+        'limitations': ['LLM judgments are not botanical expert verification.',
+                       'The compared models and this optional judge belong to the Qwen family.'],
+    }
+    judge_config_path = folder / 'judge_config.json'
+    if judge_config_path.exists() and load_json(judge_config_path) != judge_config:
+        raise ValueError('Existing content judge protocol differs')
+    write_json(judge_config_path, judge_config)
     raw_path = folder / 'pairwise_judge_raw.jsonl'
     raw = read_jsonl(raw_path) if raw_path.exists() else []
     counts = Counter((r['id'], r['order']) for r in raw)
@@ -622,13 +787,15 @@ def write_evaluation_report(folder, comparisons, summaries):
     (folder / 'comparison.md').write_text('\n'.join(text), encoding='utf-8', newline='\n')
 
 
-def package(root, output, phase):
+def package(root, output, phase, include_adapter=True):
     destination = output.parent / ('plant_advisor_dpo_' + phase + '.zip')
     paths = [(p, 'run/' + p.relative_to(output).as_posix()) for p in output.rglob('*')
              if p.is_file() and 'checkpoints' not in p.relative_to(output).parts
-             and not ('trials' in p.relative_to(output).parts and 'adapter' in p.relative_to(output).parts)]
+             and not ('trials' in p.relative_to(output).parts and 'adapter' in p.relative_to(output).parts)
+             and (include_adapter or p.relative_to(output).parts[0] != 'adapter' or p.name == 'adapter_config.json')]
     for relative in ['data/preferences', 'results/preferences', 'scripts/run_dpo.py',
-                     'scripts/prepare_preferences.py', 'notebooks/05_dpo_and_evaluation.ipynb']:
+                     'scripts/prepare_preferences.py', 'notebooks/05_dpo_and_evaluation.ipynb',
+                     'notebooks/06_model_comparison.ipynb', 'results/dpo/release.json']:
         path = root / relative
         for file in path.rglob('*') if path.is_dir() else [path]:
             if file.is_file() and file.suffix not in {'.zip', '.pyc'}:
@@ -647,16 +814,21 @@ def package(root, output, phase):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['validate', 'train', 'evaluate', 'package'])
+    parser.add_argument('action', choices=['validate', 'train', 'evaluate', 'generate-answers', 'package'])
     parser.add_argument('--project-root', type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument('--output-dir', type=Path)
-    parser.add_argument('--phase', choices=['training', 'evaluation', 'complete'], default='complete')
+    parser.add_argument('--phase', choices=['training', 'answers', 'evaluation', 'complete'], default='complete')
     args = parser.parse_args()
     if args.action == 'validate':
         result = validate_dataset(args.project_root)
     else:
         if args.output_dir is None:
             parser.error('--output-dir is required')
+        if args.action == 'generate-answers':
+            questions, _, _, _ = generate_comparison(args.project_root, args.output_dir)
+            print(json.dumps({'questions': len(questions), 'archive': str(package(
+                args.project_root, args.output_dir, 'answers', include_adapter=False))}, indent=2))
+            return
         result = {'train': train, 'evaluate': evaluate}.get(args.action)
         result = result(args.project_root, args.output_dir) if result else str(
             package(args.project_root, args.output_dir, args.phase))

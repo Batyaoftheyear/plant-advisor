@@ -50,6 +50,6 @@
     "Interrupted sequential collection overrepresents care questions.",
     "Validation contains only 8 diagnosis pairs.",
     "Preference labels are relative LLM judgments, not botanical expert verification.",
-    "No DPO GPU training or model comparison has been executed yet."
+    "Model comparison on the fixed 30-question test is pending."
   ]
 }

@@ -1,0 +1,35 @@
+{
+  "training_protocol_sha256": "95970c6646f1700aba5d50f72ae64a777d7c73bc3151ecbd54cb599081c2f32f",
+  "dataset_manifest_sha256": "3bd82c09e888bd319597c52b4290173fa2d4ae8a8652721619b006efae7091c3",
+  "planned_trials": [
+    "beta0.1_lr5e-06",
+    "beta0.1_lr1e-05",
+    "beta0.2_lr5e-06",
+    "beta0.2_lr1e-05"
+  ],
+  "completed_trials": [
+    "beta0.1_lr1e-05",
+    "beta0.1_lr5e-06",
+    "beta0.2_lr5e-06"
+  ],
+  "excluded_trials": [
+    "beta0.2_lr1e-05"
+  ],
+  "stop_reason": "compute_quota_exhausted",
+  "sweep_complete": false,
+  "selection_finalized": true,
+  "selection_rule": "final_validation_macro_reward_accuracy_then_lower_lr_then_lower_beta",
+  "test_used_for_selection": false,
+  "selected": {
+    "trial": "beta0.1_lr5e-06",
+    "beta": 0.1,
+    "learning_rate": 5e-06,
+    "epochs": 3,
+    "validation_accuracy": 0.6517857015132904,
+    "validation_micro_accuracy": 0.6666666865348816,
+    "validation_loss": 0.658039391040802,
+    "seconds_this_session": 1145.1,
+    "adapter_sha256": "3ce8e2cbd904dcd137954297910d17972f137552fc116d3867411dccdd393f70"
+  },
+  "archive_sha256": "4d8b1f3da614ce128c7ebb2dda7535d2759101b8137d1ff1cb935c2f50c40417"
+}
