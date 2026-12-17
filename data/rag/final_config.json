@@ -1,0 +1,21 @@
+{
+  "seed": 42,
+  "retrieval": {
+    "method": "char_wb_tfidf_cosine",
+    "ngram_range": [
+      3,
+      5
+    ],
+    "top_k": 1,
+    "minimum_score": 0.08,
+    "plant_filter": "specific cards require a matching plant-name stem; general cards remain eligible"
+  },
+  "generation": {
+    "do_sample": false,
+    "num_beams": 1,
+    "max_new_tokens": 320,
+    "format_retries": 1
+  },
+  "comparison": "Same SFT weights, explicit task-specific system instruction, decoding and one format retry; only RAG receives retrieved reference text.",
+  "explicit_task_format": true
+}

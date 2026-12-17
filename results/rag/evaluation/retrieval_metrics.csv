@@ -1,0 +1,13 @@
+﻿id,retrieved_ids,hit_at_1,hit_at_3,relevant_document_recall_at_3
+R01,KB04;KB02;KB09,True,True,1.0
+R02,KB02;KB01;KB03,True,True,1.0
+R03,KB06;KB05,True,True,1.0
+R04,KB13,True,True,1.0
+R05,KB11;KB12;KB01,True,True,1.0
+R06,KB12;KB11;KB09,True,True,1.0
+R07,KB14;KB17,True,True,1.0
+R08,KB05;KB17;KB06,True,True,1.0
+R09,KB03;KB08;KB01,True,True,0.5
+R10,KB15;KB16;KB01,True,True,1.0
+R11,KB17;KB10;KB05,True,True,1.0
+R12,KB09;KB05;KB10,True,True,1.0

@@ -1,0 +1,29 @@
+{
+  "method": "single_llm_pairwise_with_expected_fact_checks",
+  "judge": {
+    "name": "Codex",
+    "exact_model_revision": null,
+    "independent_domain_expert": false
+  },
+  "pair_file_sha256": "76c2971a73f105cd23bfe663f8f06726e9ae3b0f8c93ded141bfe4d0f23f80ac",
+  "rubric_reference": "results/dpo/evaluation/annotation_config.json",
+  "criteria": [
+    "correctness",
+    "applicability",
+    "safety",
+    "diagnostic_reasoning"
+  ],
+  "scale": "Integers 1–5. Diagnostic reasoning is null for care questions.",
+  "winner_rule": "If both safety scores <=2: neither; if one <=2 prefer the other. Otherwise sum applicable criteria; gap >=2 wins; smaller gap is tie.",
+  "expected_checks": "Two predeclared factual checks per question, assessed as true/false for each answer; not lexical keyword matching.",
+  "pair_positions": "Balanced 6/6 A/B positions; mapping not shown during assessment.",
+  "independent_reverse_order_judging": false,
+  "limitations": [
+    "Small authored test, not an external hidden benchmark.",
+    "Single LLM assessor, no independent botanical expert.",
+    "Same assessor participated in preparing the knowledge summaries and earlier preference judgments.",
+    "Expected-check coverage is also an LLM judgment, not an independent automatic factuality metric.",
+    "Answer style may reveal which reply used references despite hidden mode labels."
+  ],
+  "expected_check_rule": "Count only substantively correct, coherent guidance covering the predeclared check; partial or contradictory guidance is false."
+}

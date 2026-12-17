@@ -1,0 +1,22 @@
+{
+  "questions": 12,
+  "format_metrics": [
+    {
+      "mode": "sft",
+      "n": 12,
+      "format_passed": 11,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    },
+    {
+      "mode": "rag",
+      "n": 12,
+      "format_passed": 8,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    }
+  ],
+  "retrieval_hit_at_1": 1.0,
+  "retrieval_hit_at_3": 1.0,
+  "content_judging": "not yet performed; blinded pairs exported separately"
+}

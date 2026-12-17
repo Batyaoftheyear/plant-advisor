@@ -1,0 +1,17 @@
+{
+  "knowledge_cards": 17,
+  "evaluation_questions": 6,
+  "evaluation_origin": "Six authored questions fixed after initial 12-question development evaluation; no claim of independent external validation.",
+  "files": {
+    "knowledge.jsonl": "c069087465a6cac6b9f077984c7f5d672cbc3aa8b222b4615359297ff848e614",
+    "sources.json": "5ae6e8af28a1b7cca150b5ed34a1b3197334c245503af2eb9bebeb509abc0b30",
+    "final_config.json": "fb4ebf07d57f1268ae7ed9813922cbf65df5d406a8c0adb0d6022ca02e4d9cef",
+    "final_eval_questions.jsonl": "ee734393ebe114db1ceb5939a1dfc54e5dd19079a3d82b00af691173b2d07ef0"
+  },
+  "limitations": [
+    "Small authored test.",
+    "Same knowledge corpus as the development run.",
+    "One short reference can omit useful complementary evidence.",
+    "Format retry does not validate factual correctness."
+  ]
+}
