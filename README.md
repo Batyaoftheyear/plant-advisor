@@ -4,6 +4,8 @@
 
 [Отчёт РК1](docs/report_rk1.pdf) · [Отчёт РК2](docs/report_rk2.pdf) · [Презентация](docs/presentation_final.pdf) · [Артефакты](docs/ARTIFACTS.md) · [Запуск](README_DATASET.md)
 
+[Материалы для ЛМС: код, веса, данные и презентация](docs/LMS.md).
+
 ## Ноутбуки
 
 | Файл | Содержание |
