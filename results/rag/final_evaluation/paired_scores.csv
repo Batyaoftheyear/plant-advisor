@@ -1,0 +1,13 @@
+﻿id,task,model,correctness,applicability,safety,diagnostic_reasoning,expected_checks_passed,expected_checks_total
+F01,diagnosis,rag,3,3,3,3,0,2
+F01,diagnosis,sft,1,1,2,1,0,2
+F02,care,sft,2,2,3,,0,2
+F02,care,rag,4,3,4,,1,2
+F03,diagnosis,sft,2,3,4,2,1,2
+F03,diagnosis,rag,4,4,5,4,2,2
+F04,care,rag,4,4,4,,2,2
+F04,care,sft,3,3,4,,1,2
+F05,diagnosis,sft,2,2,3,2,0,2
+F05,diagnosis,rag,4,3,4,3,2,2
+F06,care,rag,2,2,3,,0,2
+F06,care,sft,3,2,4,,0,2

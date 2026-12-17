@@ -1,0 +1,26 @@
+{
+  "questions": 6,
+  "format_metrics": [
+    {
+      "mode": "sft",
+      "n": 6,
+      "format_passed": 3,
+      "initial_format_passed": 1,
+      "retry_count": 5,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    },
+    {
+      "mode": "rag",
+      "n": 6,
+      "format_passed": 3,
+      "initial_format_passed": 3,
+      "retry_count": 3,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    }
+  ],
+  "retrieval_hit_at_1": 1.0,
+  "retrieval_hit_at_3": 1.0,
+  "content_judging": "not yet performed; blinded pairs exported separately"
+}

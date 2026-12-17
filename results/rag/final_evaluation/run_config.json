@@ -1,0 +1,67 @@
+{
+  "source_commit": "42601f712381222096fcd6234059b94a00af1ce4",
+  "files": {
+    "data/rag/final_config.json": "fb4ebf07d57f1268ae7ed9813922cbf65df5d406a8c0adb0d6022ca02e4d9cef",
+    "data/rag/final_eval_questions.jsonl": "ee734393ebe114db1ceb5939a1dfc54e5dd19079a3d82b00af691173b2d07ef0",
+    "data/rag/final_manifest.json": "eacbd7b8066bba75db6b7fd21af2f871e9ac6fed11d9e183a399101969991c95",
+    "data/rag/knowledge.jsonl": "c069087465a6cac6b9f077984c7f5d672cbc3aa8b222b4615359297ff848e614",
+    "data/preferences/collection_config.json": "3585096dd5aa5b0f608e71345e147072991e8b5b82b1e5c2ea71bdf4b8a7c0bb",
+    "scripts/rag_advisor.py": "046b45f047412ff5878fd0a85cdf1e5ec014affdde328d7852b299d4048b4503",
+    "scripts/run_dpo.py": "cd0f7fdcf20fbe910123e4c80ed206bbceaef59c3d5bd968ab9aa6fb4e2abf07",
+    "scripts/prepare_preferences.py": "1b55fd0943497cb2a7cb55214750bd8abda15668ee6b56cf8567c6bb401a9649"
+  },
+  "collection": {
+    "seed": 20261206,
+    "model_id": "Qwen/Qwen2.5-3B-Instruct",
+    "base_revision": "aa8e72537993ba99e69dfaafa59ed015b17504d1",
+    "system_prompt": "Ты русскоязычный консультант по домашним растениям.\nДавай конкретные, практически полезные и осторожные рекомендации.\n\nЕсли пользователь спрашивает об уходе, используй разделы в указанном порядке:\nУсловия\nРекомендации\n\nЕсли пользователь описывает симптомы или проблему, используй разделы:\nВозможные причины\nЧто проверить\nЧто делать\n\nКаждый заголовок размещай на отдельной строке, после него пиши содержательный текст.\nНе выдавай предположения за установленный диагноз. Если данных мало, укажи,\nчто необходимо проверить или уточнить. Избегай необоснованных советов.",
+    "adapter": {
+      "archive_url": "https://github.com/Batyaoftheyear/plant-advisor/releases/download/stage1-v3-reproduction/plant_advisor_v3_reproduction_complete.zip",
+      "archive_sha256": "9ed68385ac0b0ac3025c5f78f825354d31117fff6d0479fb1ec6eb471ebc0443",
+      "archive_size": 115469576,
+      "prefix": "results/sft/qwen25_3b_qlora_dataset_v3_recovery/adapter/",
+      "weights_sha256": "0950433bdc891ce4242a70768454949b2f3ce6a0c2417571bf6c47142b65ae7b"
+    },
+    "candidates_per_prompt": 2,
+    "generation": {
+      "do_sample": true,
+      "temperature": 0.8,
+      "top_p": 0.9,
+      "top_k": 50,
+      "num_beams": 1,
+      "max_new_tokens": 512,
+      "repetition_penalty": 1.0
+    },
+    "annotation_method": "manual_pairwise",
+    "split_unit": "scenario_group",
+    "pilot_ids": [
+      "P001",
+      "P051",
+      "P041",
+      "P091"
+    ]
+  },
+  "config": {
+    "seed": 42,
+    "retrieval": {
+      "method": "char_wb_tfidf_cosine",
+      "ngram_range": [
+        3,
+        5
+      ],
+      "top_k": 1,
+      "minimum_score": 0.08,
+      "plant_filter": "specific cards require a matching plant-name stem; general cards remain eligible"
+    },
+    "generation": {
+      "do_sample": false,
+      "num_beams": 1,
+      "max_new_tokens": 320,
+      "format_retries": 1
+    },
+    "comparison": "Same SFT weights, explicit task-specific system instruction, decoding and one format retry; only RAG receives retrieved reference text.",
+    "explicit_task_format": true
+  },
+  "profile": "final",
+  "protocol_sha256": "88b38f03dd92cebb3f7d66011fe5bec0268ea8796c186eaad0e607865278e771"
+}

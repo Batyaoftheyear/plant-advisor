@@ -1,0 +1,7 @@
+﻿id,retrieved_ids,hit_at_1,hit_at_3,relevant_document_recall_at_3
+F01,KB02,True,True,0.5
+F02,KB11,True,True,1.0
+F03,KB10,True,True,0.5
+F04,KB13,True,True,1.0
+F05,KB03,True,True,0.5
+F06,KB14,True,True,1.0

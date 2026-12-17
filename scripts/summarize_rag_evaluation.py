@@ -89,10 +89,28 @@ def summarize(root, profile='original'):
     neither_ids=[r['id'] for r in results if r['winner']=='neither']
     value['presentation_limitation']=(neither_ids[0]+': оба ответа непригодны; контекст не исключает ошибки.'
                                       if neither_ids else 'контекст не гарантирует правильности каждого утверждения.')
+    if profile=='final':
+        formats={r['mode']:r for r in raw['format_metrics']}
+        value['presentation_limitation']=(f"Формат: SFT {formats['sft']['format_passed']}/{n}, "
+            f"RAG {formats['rag']['format_passed']}/{n}. Контекст не исключает фактические ошибки.")
     write_json(folder/'metrics.json',value)
     write_csv(folder/'comparison_by_task.csv',summaries)
     write_csv(folder/'pair_results.csv',results)
     write_csv(folder/'paired_scores.csv',scores)
+    examples=['# SFT и SFT+RAG: все оценённые ответы', '',
+              'Исходные ответы, относительные решения одного LLM-судьи и сохранённые попытки генерации. Отредактированные ответы вместо исходных не подставлялись.', '']
+    by_result={r['id']:r for r in results}
+    for q in questions:
+        result=by_result[q['id']]
+        examples.extend([f"## {q['id']}: {q['question']}", '', f"Предпочтение: {result['winner']}.", ''])
+        for model in ['sft','rag']:
+            row=answers[model][q['id']]
+            examples.extend(['### '+('SFT' if model=='sft' else 'SFT + RAG'), '', row['answer'], '',
+                             f"Формат: {row['format_ok']}. Попыток: {row.get('attempt_count',1)}.", ''])
+            if row.get('attempt_count',1)>1:
+                examples.extend(['Первая попытка:', '', row['attempts'][0]['answer'], ''])
+        examples.extend(['### Обоснование', '', result['reason'], ''])
+    (folder/'qualitative_examples.md').write_text('\n'.join(examples),encoding='utf-8',newline='\n')
     plot(folder,summaries)
     return value
 

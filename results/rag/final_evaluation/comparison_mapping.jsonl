@@ -1,0 +1,6 @@
+{"id": "F01", "a_model": "rag", "b_model": "sft"}
+{"id": "F02", "a_model": "sft", "b_model": "rag"}
+{"id": "F03", "a_model": "sft", "b_model": "rag"}
+{"id": "F04", "a_model": "rag", "b_model": "sft"}
+{"id": "F05", "a_model": "sft", "b_model": "rag"}
+{"id": "F06", "a_model": "rag", "b_model": "sft"}

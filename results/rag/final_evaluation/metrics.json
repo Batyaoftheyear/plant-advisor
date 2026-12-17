@@ -1,0 +1,134 @@
+{
+  "profile": "final",
+  "summaries": [
+    {
+      "task": "all",
+      "n": 6,
+      "rag_wins": 5,
+      "sft_wins": 1,
+      "ties": 0,
+      "neither": 0,
+      "rag_win_rate_all": 0.8333333333333334,
+      "rag_win_rate_wilson_95_low": 0.43649717781352987,
+      "rag_win_rate_wilson_95_high": 0.9699466302516935
+    },
+    {
+      "task": "care",
+      "n": 3,
+      "rag_wins": 2,
+      "sft_wins": 1,
+      "ties": 0,
+      "neither": 0,
+      "rag_win_rate_all": 0.6666666666666666,
+      "rag_win_rate_wilson_95_low": 0.2076596008020477,
+      "rag_win_rate_wilson_95_high": 0.9385080552796037
+    },
+    {
+      "task": "diagnosis",
+      "n": 3,
+      "rag_wins": 3,
+      "sft_wins": 0,
+      "ties": 0,
+      "neither": 0,
+      "rag_win_rate_all": 1.0,
+      "rag_win_rate_wilson_95_low": 0.4385029682449546,
+      "rag_win_rate_wilson_95_high": 1.0
+    }
+  ],
+  "pair_results": [
+    {
+      "id": "F01",
+      "task": "diagnosis",
+      "winner": "rag",
+      "reason": "A связывает длительное нахождение корней в воде с гниением, предлагает осмотр и проверку застоя. B уходит в осадок, течение воды и замерзание корней, что не обосновано вопросом. A не даёт явного указания слить воду и проверить выходные отверстия, а замена горшка при гнили сформулирована слишком безусловно. Поэтому обе составные ожидаемые проверки для A не засчитаны полностью.",
+      "sft_total": 5,
+      "rag_total": 12
+    },
+    {
+      "id": "F02",
+      "task": "care",
+      "winner": "rag",
+      "reason": "B прямо запрещает оставлять воду в центре розетки. A неоправданно объявляет обычный полив опасным для корней и не даёт чёткого действия с водой в розетке. B предлагает проверку просыхания и корней, но не упоминает сток воды. В обоих ответах отсутствует раздел рекомендаций; он не восстановлен повторной попыткой.",
+      "sft_total": 7,
+      "rag_total": 11
+    },
+    {
+      "id": "F03",
+      "task": "diagnosis",
+      "winner": "rag",
+      "reason": "B связывает липкость и белые образования с сосущими вредителями, включая червеца, и предлагает осмотр пазух и изоляцию. A не выделяет характерную гипотезу и тратит проверки на механические повреждения. Оба допускают изоляцию и не назначают препарат без уточнения. В B остаётся обобщение, что перечисленные вредители одинаково оставляют белые комочки.",
+      "sft_total": 11,
+      "rag_total": 17
+    },
+    {
+      "id": "F04",
+      "task": "care",
+      "winner": "rag",
+      "reason": "A прямо называет потребность толстянки в ярком освещении и предлагает досветку или более светлое место. B ограничивается отказом от полной темноты и отвлекается на прохладу. В A слово «пересадка» вместо перестановки неточно. У обоих отсутствует обязательный раздел рекомендаций, что учитывается отдельно в FPR.",
+      "sft_total": 10,
+      "rag_total": 12
+    },
+    {
+      "id": "F05",
+      "task": "diagnosis",
+      "winner": "rag",
+      "reason": "B рассматривает накопление солей и предлагает проверить дозу удобрений, воду и частоту подкормок, сохраняя неопределённость причины. A в основном рассматривает грибок и уверенно объясняет кончики перенасыщением без достаточной проверки. В B есть не связанный с вопросом перегрев и нет конкретного плана вымывания солей; победа относительная.",
+      "sft_total": 9,
+      "rag_total": 14
+    },
+    {
+      "id": "F06",
+      "task": "care",
+      "winner": "sft",
+      "reason": "A необоснованно утверждает, что горячий радиатор может приводить к замерзанию корней. B избегает этой ошибки и предупреждает о перегреве и переувлажнении, но недостаточно ясно советует отдаление от источника тепла и не раскрывает влажность воздуха. Оба не дают полного плана просыхания и слива воды, а также не содержат раздела рекомендаций.",
+      "sft_total": 9,
+      "rag_total": 7
+    }
+  ],
+  "judge": {
+    "name": "Codex",
+    "exact_model_revision": null,
+    "independent_domain_expert": false
+  },
+  "check_coverage": {
+    "sft_passed": 2,
+    "rag_passed": 7,
+    "total": 12
+  },
+  "retrieval": {
+    "hit_at_1": 1.0,
+    "hit_at_3": 1.0,
+    "mean_relevant_document_recall_at_3": 0.75
+  },
+  "format_metrics": [
+    {
+      "mode": "sft",
+      "n": 6,
+      "format_passed": 3,
+      "initial_format_passed": 1,
+      "retry_count": 5,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    },
+    {
+      "mode": "rag",
+      "n": 6,
+      "format_passed": 3,
+      "initial_format_passed": 3,
+      "retry_count": 3,
+      "token_limit_hits": 0,
+      "abstentions": 0
+    }
+  ],
+  "judgments_sha256": "0c74a0f9a9eb8b27aaa3e7969e72f4e82bec4fdfaa4d35257f40e56257906b3e",
+  "annotation_config_sha256": "4115775115af7abfd699ea18906a23062a8d9b5f8f3648a7a4e357e612dc08f7",
+  "limitations": [
+    "Small authored test, not an external hidden benchmark.",
+    "Single LLM assessor, no independent botanical expert.",
+    "Same assessor participated in preparing the knowledge summaries and earlier preference judgments.",
+    "Expected-check coverage is also an LLM judgment, not an independent automatic factuality metric.",
+    "Answer style may reveal which reply used references despite hidden mode labels."
+  ],
+  "conclusion": "На этом наборе RAG чаще улучшает ответы SFT.",
+  "presentation_limitation": "Формат: SFT 3/6, RAG 3/6. Контекст не исключает фактические ошибки."
+}

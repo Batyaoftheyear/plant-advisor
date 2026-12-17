@@ -2,6 +2,7 @@
 
 | Материал | Файлы |
 |---|---|
+| Итоговая защита | [Презентация, 9 слайдов](presentation_final.pdf), [ноутбук RAG и демо](../notebooks/07_rag_and_demo.ipynb), [результаты](../results/rag/final_evaluation/), [база знаний](../data/rag/), [резервное демо](demo_saved_answers.html) |
 | Отчёт РК1 | [report_rk1.pdf](report_rk1.pdf) |
 | Отчёт РК2 | [PDF, 8 страниц](report_rk2.pdf), [Markdown](report_rk2.md) |
 | Исходная модель и модель-судья | [ноутбук 01](../notebooks/01_baseline_and_judge.ipynb) |

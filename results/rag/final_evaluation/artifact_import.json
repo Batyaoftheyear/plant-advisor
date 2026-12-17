@@ -1,0 +1,24 @@
+{
+  "archive_name": "plant_advisor_rag_final_results.zip",
+  "archive_bytes": 37185,
+  "archive_sha256": "eb343a6e2c1cdd5c44784bc82fdbadf16f012847684c97ed3c40759508aee0c0",
+  "verified_members": 21,
+  "source_commit": "42601f712381222096fcd6234059b94a00af1ce4",
+  "protocol_sha256": "88b38f03dd92cebb3f7d66011fe5bec0268ea8796c186eaad0e607865278e771",
+  "sft_answers": 6,
+  "rag_answers": 6,
+  "profile": "final",
+  "all_raw_answer_bytes_preserved": true,
+  "files": {
+    "comparison_mapping.jsonl": "a683885f57efc101d9a0003830ae6b47239aea72f0c2125d67aa159b64a3a42b",
+    "comparison_pairs.jsonl": "d2984ecd7ed0fddc29bd5868c27c2c7a0b124dcb16121ce2a62e26d018869d2a",
+    "environment.json": "9a606884435bfd4d4afd7fffc530ce7a021578948b35db37c3270476f56fe78c",
+    "evaluation_session.json": "fb82aae7a520b3d00f0a404ce0bf2a39f47d6d58495c64ca0305e2cad71120e1",
+    "format_metrics.csv": "dd53d373768fce9ddbc7e320e81fb5d3d03f0d8974959d509736b8e4883b46e3",
+    "rag_answers.jsonl": "41b66c4946e8a8eeb2906ac87fa7517d83fe447c82f75472c9da2bf014195660",
+    "retrieval_metrics.csv": "bf6f8c27a9cde2cde381396cd1c134abd259a03d764b498bec47d884c7d4acd0",
+    "run_config.json": "bbbf091e5a1490abc6f8cc77b2113c56664b4fbbbbdc1abd610ecbebba3271ba",
+    "sft_answers.jsonl": "48f55304113304b0b738e382bbb3ee17d734d5374f65572405a993f76d451bdd",
+    "summary.json": "6d8c1c79ac2602404060fddf12845a7cdfa2edf3ee0be0016b4aed98f99fc2bb"
+  }
+}
