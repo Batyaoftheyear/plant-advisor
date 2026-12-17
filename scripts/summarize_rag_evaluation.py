@@ -11,10 +11,12 @@ from run_dpo import load_json, write_csv
 from summarize_dpo_evaluation import CRITERIA, rubric_winner, wilson
 
 
-def summarize(root):
+def summarize(root, profile='original'):
     root=Path(root)
-    folder=root/'results/rag/evaluation'
-    questions=read_jsonl(root/'data/rag/eval_questions.jsonl')
+    if profile not in {'original','final'}:
+        raise ValueError('Unknown RAG evaluation profile')
+    folder=root/('results/rag/final_evaluation' if profile=='final' else 'results/rag/evaluation')
+    questions=read_jsonl(root/('data/rag/final_eval_questions.jsonl' if profile=='final' else 'data/rag/eval_questions.jsonl'))
     pairs=read_jsonl(folder/'comparison_pairs.jsonl')
     mapping=read_jsonl(folder/'comparison_mapping.jsonl')
     judgments=read_jsonl(folder/'judgments.jsonl')
@@ -26,8 +28,9 @@ def summarize(root):
         raise ValueError('Blinded pair file differs from the annotation protocol')
     answers={m:{r['id']:r for r in read_jsonl(folder/(m+'_answers.jsonl'))} for m in ['sft','rag']}
     expected={q['id']:q for q in questions}
-    if any(len(rows)!=12 or len({r['id'] for r in rows})!=12 for rows in [questions,pairs,mapping,judgments]):
-        raise ValueError('Expected 12 unique questions, pairs, mappings and judgments')
+    n=len(questions)
+    if n!=(6 if profile=='final' else 12) or any(len(rows)!=n or len({r['id'] for r in rows})!=n for rows in [questions,pairs,mapping,judgments]):
+        raise ValueError('Question, pair, mapping or judgment count differs from the fixed evaluation')
     if any(set(rows)!=set(expected) for rows in answers.values()):
         raise ValueError('Answer IDs differ from the fixed test')
     labels={r['id']:r for r in judgments}
@@ -73,7 +76,7 @@ def summarize(root):
     with (folder/'retrieval_metrics.csv').open(encoding='utf-8-sig',newline='') as stream:
         retrieval_rows=list(csv.DictReader(stream))
     total=sum(len(q['expected_checks']) for q in questions)
-    value={'summaries':summaries,'pair_results':results,'judge':config['judge'],
+    value={'profile':profile,'summaries':summaries,'pair_results':results,'judge':config['judge'],
            'check_coverage':{'sft_passed':coverage['sft'],'rag_passed':coverage['rag'],'total':total},
            'retrieval':{'hit_at_1':raw['retrieval_hit_at_1'],'hit_at_3':raw['retrieval_hit_at_3'],
                         'mean_relevant_document_recall_at_3':sum(float(r['relevant_document_recall_at_3']) for r in retrieval_rows)/len(retrieval_rows)},
@@ -99,7 +102,7 @@ def plot(folder,summaries):
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     fig,ax=plt.subplots(figsize=(8,3.8))
-    names=['All (12)','Care (6)','Diagnosis (6)']
+    names=[f"{label} ({row['n']})" for label,row in zip(['All','Care','Diagnosis'],summaries)]
     left=[0,0,0]
     for key,label,color in [('rag_wins','RAG wins','#218c74'),('ties','Tie','#b2bec3'),
                              ('sft_wins','SFT wins','#d98b39'),('neither','Neither','#ad5260')]:
@@ -117,6 +120,7 @@ def plot(folder,summaries):
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--project-root',type=Path,default=Path(__file__).resolve().parents[1])
+    parser.add_argument('--profile',choices=['original','final'],default='original')
     args=parser.parse_args()
     import json
-    print(json.dumps(summarize(args.project_root)['summaries'],indent=2))
+    print(json.dumps(summarize(args.project_root,args.profile)['summaries'],indent=2))
