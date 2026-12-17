@@ -1,0 +1,41 @@
+{
+  "accessed": "2026-12-17",
+  "content_method": "Concise Russian summaries of factual guidance; not verbatim webpage copies.",
+  "sources": [
+    {
+      "id": "watering",
+      "title": "University of Maryland Extension — Watering Indoor Plants",
+      "url": "https://extension.umd.edu/resource/watering-indoor-plants"
+    },
+    {
+      "id": "diagnosis",
+      "title": "University of Maryland Extension — Diagnose Indoor Plant Problems",
+      "url": "https://extension.umd.edu/resource/diagnose-indoor-plant-problems"
+    },
+    {
+      "id": "ipm",
+      "title": "University of California IPM — Houseplant Problems",
+      "url": "https://ipm.ucanr.edu/home-and-landscape/houseplant-problems/"
+    },
+    {
+      "id": "orchid",
+      "title": "Royal Horticultural Society — Phalaenopsis",
+      "url": "https://www.rhs.org.uk/plants/12596/phalaenopsis/details"
+    },
+    {
+      "id": "jade",
+      "title": "Royal Horticultural Society — Crassula ovata",
+      "url": "https://www.rhs.org.uk/plants/4739/crassula-ovata/details"
+    },
+    {
+      "id": "calathea",
+      "title": "Royal Horticultural Society — Calatheas",
+      "url": "https://www.rhs.org.uk/plants/calathea/growing-guide"
+    },
+    {
+      "id": "cacti",
+      "title": "Royal Horticultural Society — Cacti and succulents",
+      "url": "https://www.rhs.org.uk/plants/types/cacti-succulents/houseplants/growing-guide"
+    }
+  ]
+}

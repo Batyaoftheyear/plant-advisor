@@ -1,0 +1,16 @@
+{
+  "knowledge_cards": 17,
+  "evaluation_questions": 12,
+  "evaluation_origin": "New authored questions; not an external hidden benchmark. Topic-level overlap with earlier experiments is expected.",
+  "files": {
+    "config.json": "d634fb98ae14f0ff51de819480188af4e511b3254208548dd52c4b74b2f24592",
+    "eval_questions.jsonl": "980fd7c79ce7d94c018345134d56fabc5db58cf9b2c6c46a0a1f5f58df335305",
+    "knowledge.jsonl": "c069087465a6cac6b9f077984c7f5d672cbc3aa8b222b4615359297ff848e614",
+    "sources.json": "5ae6e8af28a1b7cca150b5ed34a1b3197334c245503af2eb9bebeb509abc0b30"
+  },
+  "limitations": [
+    "Small manually summarized knowledge base.",
+    "Reference matching does not prove every generated claim is supported.",
+    "New questions are authored within the project, not independently expert validated."
+  ]
+}
